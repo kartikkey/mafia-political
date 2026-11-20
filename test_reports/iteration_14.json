@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration 14: retest of the four Leave Game fixes from iteration 13, plus a quick regression. All four fixes work. Backend: the new voting-leave socket test passes (1/1), and the iteration 13 leave regression suite passes again (4/4). Frontend: Playwright desktop run over the public URL passed 30/30 checks. One new minor issue came from code review and was backed up by the backend test: a player whose vote was for someone who then left loses that vote on the server, but the UI still says 'Vote confirmed' and gives no way to vote again.",
+  "requested_items": {
+    "Leave confirm open: H does not open help; Esc closes only the leave dialog; after Cancel WASD moves": "PASSED. H with the dialog open leaves controls-help-overlay hidden. Esc closes the dialog and help stays closed. While the dialog is open WASD produces 0 PLAYER_MOVED events; after Cancel it produces 33. body.dataset.modalOpen is '1' while open and cleared after",
+    "Help open: Esc closes help; Leave opens afterwards": "PASSED. Also: with help open, Esc closes help without opening Leave, and Leave then opens and closes normally",
+    "Role reveal: leave-game-btn clickable, confirm above everything": "PASSED. The button hit-tests as clickable while role-reveal is visible, and a normal click (no force) opens the dialog. Hit-tests on the panel centre and corners and on the Cancel button all land on the dialog. Screenshot checked: the panel shows on top of the blurred reveal. Cancel closes it",
+    "Leaving during VOTING removes the leaver's vote and votes for them": "PASSED (backend, tests/test_leave_votes.py). L voted for X and 3 others voted for L, then L left. Result: VOTE_RESULTS counts {SKIP:1}, ejectedPlayerId null, L not in counts, X has 0. A new vote for the leaver is rejected ('Invalid vote')",
+    "Players panel left row readable with 'left' tag": "PASSED. Name contrast 7.19:1 (opacity 0.85, struck through). The 'left' tag is white on dark red, 7.39:1. The tag text is very small (7px computed font size) but readable in the screenshot",
+    "Regression: Leave → Join screen; other human sees player-left-notice": "PASSED. B lands on '/' and sees join-name-input. A sees 'TEST_14B left the game'. The match stays PLAYING. No page errors"
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "LEAVE_ROOM during VOTING (match.mark_disconnected) + frontend meeting slice", "issue": "When the target of a vote leaves, the server deletes the voter's vote. The server would accept a new vote from them (tested: re-vote returned ok:true). But the client still has meeting.myVote set, so canVote is false and the UI keeps showing 'Vote confirmed'. Those voters cannot vote again, and all_voted() stays false until the 10s VOTING timer runs out (the test resolved after 9.6s instead of right away). Fix: on PLAYER_LEFT (or MATCH_STATE during VOTING), clear myVote and remove the entry from votedPlayerIds if myVote === leftPlayerId, perhaps with a toast; or keep such votes on the server as abstentions/SKIP"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Meeting voting after the vote target leaves", "issue": "See the backend minor issue: the UI keeps 'Vote confirmed' after the server has dropped the vote. Found by code review of slices/meeting/reducer.ts and Meeting/index.tsx (canVote = !myVote) and backed up by the backend test. Not run end to end in the browser", "affected_selectors": ["[data-testid^=vote-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Controls help open", "issues": ["While controls-help-overlay is open, leave-game-btn cannot be clicked because the overlay covers it. Acceptable, because Esc closes help first"]},
+      {"screen": "HUD players panel", "issues": ["The 'left' tag renders at 7px computed font size; the contrast is good, but consider 8-9px"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_leave_votes.py",
+    "/app/backend/tests/test_leave_game.py",
+    "/app/e2e/t1-iter14-leave-fixes.cjs",
+    "/app/test_reports/pytest/iter14_leave_votes.xml",
+    "/app/test_reports/pytest/iter14_leave_regress.xml"
+  ],
+  "action_items": [
+    "Minor: when PLAYER_LEFT arrives during VOTING and myVote === leftPlayerId, clear myVote (and the voter's entry in votedPlayerIds) so the player can vote again; or have the server turn those votes into SKIP instead of deleting them"
+  ],
+  "critical_code_review_comments": [
+    "The modalOpen flag fixes the listener-order problem well. Only useControlsHelp checks it; movement and hotkeys still rely on the dialog's capture listener calling stopPropagation. That works today (0 moves while open), but if a future window-level listener is registered before it, the same leak would come back. Consider checking modalOpen in useGameHotkeys and movement too.",
+    "mark_disconnected also runs when the 30s grace expires (expire_grace path). The vote-drop logic applies then as well, which is consistent.",
+    "The .game-layout__top z-index of 45 sits above role-reveal (40) and below leave-confirm (70). The confirm dialog is a fixed child of the top bar's stacking context, and it still covers the viewport (verified)."
+  ],
+  "updated_files": ["/app/backend/tests/test_leave_votes.py (new)", "/app/e2e/t1-iter14-leave-fixes.cjs (new)"],
+  "success_rate": {"backend": "100% (5/5: 1 new + 4 regression)", "frontend": "100% (30/30)"},
+  "seed_data_creation": "None. Only temporary TEST_14*/TESTLvv* rooms, which close when the clients leave",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: node e2e/t1-iter14-leave-fixes.cjs <URL> (~60s). A player's own position is not echoed into its own store, and its own socket does not get its own PLAYER_MOVED. To count movement, listen for PLAYER_MOVED on ANOTHER human page's socket (window.__netagiri.socket). Backend: /root/.venv/bin/python -m pytest tests/test_leave_votes.py -p no:xdist -s (~55s). leave-confirm__panel has a pop animation, so wait about 700ms before taking a screenshot."
+}

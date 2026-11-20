@@ -561,10 +561,10 @@ class Match:
         if p:
             p.connected = False
             p.open_task = None
-            # A leaver neither votes nor can be voted out.
+            # A leaver neither votes nor can be voted out; votes cast for them count as Skip.
             self.votes.pop(pid, None)
             for voter in [v for v, c in self.votes.items() if c == pid]:
-                del self.votes[voter]
+                self.votes[voter] = "SKIP"
 
     def set_state(self, state: str, duration_ms=None):
         if self._timer:
