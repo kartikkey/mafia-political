@@ -8,7 +8,7 @@ from . import shared as S
 from .actions import act_chat, act_complete_task, act_eliminate, act_move, act_open_task, act_report, act_sabotage, act_vote
 
 SIGHT_RANGE = 200
-KILL_CHANCE_PER_TICK = 0.12
+KILL_CHANCE_PER_TICK = 0.06
 LINES = [
     "I was doing my tasks in the {room}.",
     "Not me — I was nowhere near there.",
@@ -113,7 +113,7 @@ def _play_turn(io, match, bot, now: int, dt_ms: float):
             ans = bot.open_task["answer"]
             act_complete_task(io, match, bot, bot.open_task["taskId"], ans if ans is not None else {"held": True})
             brain.goal_task_id = None
-            brain.idle_until = now + _rand(1500, 4000)
+            brain.idle_until = now + _rand(3000, 7000)
         return
     if now < brain.idle_until:
         return
@@ -124,7 +124,7 @@ def _play_turn(io, match, bot, now: int, dt_ms: float):
         if deep and random.random() < 0.15:
             act_sabotage(io, match, bot, "DOCUMENT_LEAK", goal["taskId"])
         elif not isinstance(act_open_task(io, match, bot, goal["taskId"]), str):
-            brain.work_until = now + _rand(5000, 9000)
+            brain.work_until = now + _rand(7000, 12000)
         brain.path = []
         return
     if not goal or goal["status"] == "COMPLETE" or goal["taskId"] in disabled or not brain.path:
@@ -154,7 +154,7 @@ def _meeting_turn(io, match, bot, now: int):
             act_chat(io, match, bot, random.choice(LINES).replace("{room}", room).replace("{name}", name))
     if match.state == "VOTING" and bot.id not in match.votes:
         if brain.vote_at is None:
-            brain.vote_at = now + _rand(2500, 12000)
+            brain.vote_at = now + _rand(5000, 20000)
         if now < brain.vote_at:
             return
         clue = (match.meeting or {}).get("clue") or {}

@@ -23,6 +23,11 @@ import ChatBox from 'components/ChatBox/ChatBox'
 import { useLocalMovement } from './hooks/useLocalMovement'
 import { useProximity } from './hooks/useProximity'
 import { useGameHotkeys } from './hooks/useGameHotkeys'
+import Joystick from './components/Joystick'
+import PhoneTopBar, { type PhoneSheet } from './components/PhoneTopBar'
+import Sheet from 'common/components/Sheet'
+import { useIsPhone, useIsTouch } from 'common/hooks/useMedia'
+import { useState } from 'react'
 import './Game.scss'
 
 const cooldownLeft = secondsUntil
@@ -35,7 +40,10 @@ export default function Game() {
   const playerId = useAppSelector((s) => s.join.playerId)
   const me = useCurrentPlayer()
   const { mapOpen, toggleMap, closeMap } = useMapToggle()
-  const { pos } = useLocalMovement(mapOpen)
+  const phone = useIsPhone()
+  const touch = useIsTouch()
+  const [sheet, setSheet] = useState<PhoneSheet>(null)
+  const { pos, stick } = useLocalMovement(mapOpen || !!sheet)
   useRerenderEvery(150) // keep proximity prompts + cooldowns fresh while the local player moves
   const { nearTask, nearBody, nearTarget, nearPanel, roomLabel } = useProximity(match, me, role, pos)
 
@@ -126,23 +134,47 @@ export default function Game() {
           {leakedIds.length > 0 && playing && (
             <LeakBanner endsAt={match.sabotage.leakEndsAt ?? null} station={match.tasks.find((t) => t.taskId === leakedIds[0])?.label ?? 'A station'} />
           )}
-          {prompt && <div className="game__prompt" data-testid="interaction-prompt">{prompt}</div>}
+          {prompt && <div className="game__prompt" data-testid="interaction-prompt">{phone ? prompt.replace(/^Press [A-Z]+ — /, '') : prompt}</div>}
           {!alive && match.state !== 'ROLE_ASSIGNMENT' && (
             <div className="game__dead" role="status" data-testid="eliminated-banner">
               You are a ghost — drift through walls to watch. Only other ghosts can see you.
             </div>
           )}
         </div>
-        {!alive && playing && (
+        {!alive && playing && !phone && (
           <div className="game__ghost-chat">
             <ChatBox messages={ghostChat} players={match.players} canChat ghost testid="ghost-chat" />
           </div>
         )}
-        <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedTasks} total={match.totalTasks} players={match.players} />
-        <PlayersAlive players={match.players} />
-        <ControlsLegend deep={deep} zoom={zoom} onZoom={cycleZoom} onMap={toggleMap} />
-        <ActionBar actions={actions} feedback={feedback} feedbackAt={feedbackAt} />
+        {phone ? (
+          <PhoneTopBar
+            role={role} completed={match.completedTasks} total={match.totalTasks}
+            living={match.players.filter((p) => p.alive && p.connected).length}
+            ghost={!alive && playing} zoom={zoom} onSheet={setSheet} onMap={toggleMap} onZoom={cycleZoom}
+          />
+        ) : (
+          <>
+            <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedTasks} total={match.totalTasks} players={match.players} />
+            <PlayersAlive players={match.players} />
+            <ControlsLegend deep={deep} zoom={zoom} onZoom={cycleZoom} onMap={toggleMap} />
+          </>
+        )}
+        {phone && touch && playing && <Joystick stick={stick} />}
+        <ActionBar actions={actions} feedback={feedback} feedbackAt={feedbackAt} compact={phone} />
       </div>
+      {phone && sheet === 'tasks' && (
+        <Sheet title="Tasks" onClose={() => setSheet(null)} testid="tasks-sheet">
+          <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedTasks} total={match.totalTasks} players={match.players} />
+        </Sheet>
+      )}
+      {phone && sheet === 'players' && (
+        <Sheet title="Players" onClose={() => setSheet(null)} testid="players-sheet"><PlayersAlive players={match.players} /></Sheet>
+      )}
+      {phone && sheet === 'ghost' && (
+        <Sheet title="Ghost whispers" onClose={() => setSheet(null)} testid="ghost-sheet">
+          <ChatBox messages={ghostChat} players={match.players} canChat ghost testid="ghost-chat" />
+        </Sheet>
+      )}
       <TaskModal tasks={match.tasks} />
       {mapOpen && match.state === 'PLAYING' && (
         <MapOverlay tasks={match.tasks} disabledTaskIds={leakedIds} me={pos.current ?? me?.position ?? null} onClose={closeMap} />

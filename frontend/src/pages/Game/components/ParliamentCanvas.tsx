@@ -119,7 +119,9 @@ export default function ParliamentCanvas(props: Props) {
 
       // Camera: zoom 1 fits the whole map; zoomed in, the local player stays dead-centre
       // (no edge clamp) so the corner HUD panels can never cover them.
-      const fit = Math.min(canvas.width / MAP_WIDTH, canvas.height / MAP_HEIGHT)
+      const fitAll = Math.min(canvas.width / MAP_WIDTH, canvas.height / MAP_HEIGHT)
+      // Upright phones: fitting the width leaves sprites tiny, so zoom levels scale from the screen height.
+      const fit = canvas.height > canvas.width && p.zoom > 1 ? canvas.height / MAP_WIDTH : fitAll
       const scale = fit * p.zoom
       const tx = p.zoom > 1 ? focus.x : MAP_WIDTH / 2
       const ty = p.zoom > 1 ? focus.y : MAP_HEIGHT / 2

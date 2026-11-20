@@ -27,6 +27,8 @@ export function useLocalMovement(paused = false) {
   const pos = useRef<Vec2 | null>(null)
   const facing = useRef<Direction>('down')
   const held = useRef(new Set<Direction>())
+  /** Touch joystick vector (-1..1 per axis), written by <Joystick>. */
+  const stick = useRef<Vec2>({ x: 0, y: 0 })
 
   // Accept authoritative position whenever the server sends one for us.
   useEffect(() => {
@@ -58,6 +60,7 @@ export function useLocalMovement(paused = false) {
   useEffect(() => {
     if (!canMove || !me) {
       held.current.clear()
+      stick.current = { x: 0, y: 0 }
       return
     }
     const ghost = !me.alive
@@ -72,11 +75,14 @@ export function useLocalMovement(paused = false) {
       last = now
       const p = pos.current
       const h = held.current
-      if (p && h.size) {
-        const dx = (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0)
-        const dy = (h.has('down') ? 1 : 0) - (h.has('up') ? 1 : 0)
+      const st = stick.current
+      const mag = Math.min(1, Math.hypot(st.x, st.y))
+      const useStick = mag > 0.2
+      if (p && (h.size || useStick)) {
+        const dx = useStick ? st.x : (h.has('right') ? 1 : 0) - (h.has('left') ? 1 : 0)
+        const dy = useStick ? st.y : (h.has('down') ? 1 : 0) - (h.has('up') ? 1 : 0)
         const n = normalise(dx, dy)
-        const step = MATCH_SETTINGS.moveSpeed * dt
+        const step = MATCH_SETTINGS.moveSpeed * dt * (useStick ? mag : 1)
         const nx = { x: p.x + n.x * step, y: p.y }
         if (n.x && free(nx)) p.x = nx.x
         const ny = { x: p.x, y: p.y + n.y * step }
@@ -97,5 +103,5 @@ export function useLocalMovement(paused = false) {
     return () => cancelAnimationFrame(raf)
   }, [canMove, !!me, me?.alive])
 
-  return { pos, facing }
+  return { pos, facing, stick }
 }

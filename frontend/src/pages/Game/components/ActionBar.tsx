@@ -21,7 +21,10 @@ interface Action {
  * Round contextual action buttons, bottom-right (Board 1 & 2 HUD). Each shows
  * *why* it's disabled ("Too far away", "Cooldown: 8s") rather than just greying out.
  */
-export default function ActionBar({ actions, feedback, feedbackAt }: { actions: Action[]; feedback: string | null; feedbackAt: number }) {
+const cooldownOf = (reason: string | null) => Number(/^Cooldown: (\d+)s/.exec(reason ?? '')?.[1] ?? 0)
+
+/** compact (phone): only actions possible right now, plus ones waiting on a cooldown (countdown on the button). */
+export default function ActionBar({ actions, feedback, feedbackAt, compact = false }: { actions: Action[]; feedback: string | null; feedbackAt: number; compact?: boolean }) {
   const dispatch = useAppDispatch()
   useEffect(() => {
     if (!feedback) return
@@ -30,11 +33,12 @@ export default function ActionBar({ actions, feedback, feedbackAt }: { actions: 
   }, [feedback, feedbackAt])
 
   return (
-    <div className="action-bar">
+    <div className={`action-bar ${compact ? 'action-bar--compact' : ''}`}>
       {feedback && <p className="action-bar__feedback" role="status" data-testid="action-feedback">{feedback}</p>}
       <div className="action-bar__buttons">
-        {actions.map((a) => {
+        {actions.filter((a) => !compact || !a.disabledReason || cooldownOf(a.disabledReason) > 0).map((a) => {
           const Icon = a.icon
+          const cd = cooldownOf(a.disabledReason)
           return (
             <div key={a.key} className="action-bar__slot">
               <button
@@ -46,9 +50,10 @@ export default function ActionBar({ actions, feedback, feedbackAt }: { actions: 
               >
                 <Icon size={26} strokeWidth={2.5} aria-hidden />
                 <span className="round-btn__label">{a.label}</span>
-                {a.hotkey && <span className="round-btn__key">{a.hotkey}</span>}
+                {a.hotkey && !compact && <span className="round-btn__key">{a.hotkey}</span>}
+                {compact && cd > 0 && <span className="round-btn__cooldown" data-testid={`action-${a.key}-cooldown`}>{cd}</span>}
               </button>
-              <span className="action-bar__reason" data-testid={`action-${a.key}-reason`}>{a.disabledReason ?? '\u00a0'}</span>
+              {!compact && <span className="action-bar__reason" data-testid={`action-${a.key}-reason`}>{a.disabledReason ?? '\u00a0'}</span>}
             </div>
           )
         })}

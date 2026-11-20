@@ -18,6 +18,8 @@ import ChatPanel from './components/ChatPanel'
 import VoteResults from './components/VoteResults'
 import LeakClueCard from './components/LeakClueCard'
 import ReplayPanel from './components/ReplayPanel'
+import ChatDrawer from './components/ChatDrawer'
+import { useIsPhone } from 'common/hooks/useMedia'
 import './Meeting.scss'
 
 const PHASE_LABEL: Record<string, string> = {
@@ -34,6 +36,7 @@ export default function Meeting() {
   const { reason, callerId, clue, replay, votedPlayerIds, myVote, tally, submitLoading, error } = useAppSelector((s) => s.meeting)
   const me = useCurrentPlayer()
   const [choice, setChoice] = useState<VoteChoice | null>(null)
+  const phone = useIsPhone()
   if (!match) return null
 
   const state = match.state
@@ -94,7 +97,9 @@ export default function Meeting() {
 
           <div className="meeting__side">
             {replay && <ReplayPanel replay={replay} players={match.players} />}
-            <ChatPanel players={match.players} alive={alive} canChat={state === 'DISCUSSION' || state === 'VOTING'} />
+            {phone
+              ? <ChatDrawer players={match.players} alive={alive} canChat={state === 'DISCUSSION' || state === 'VOTING'} />
+              : <ChatPanel players={match.players} alive={alive} canChat={state === 'DISCUSSION' || state === 'VOTING'} />}
           </div>
         </div>
       </div>

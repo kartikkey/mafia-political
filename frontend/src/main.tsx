@@ -7,6 +7,7 @@ import { gameSocket } from 'api/gameSocket'
 import App from './App'
 import 'assets/scss/global.scss'
 import 'common/components/components.scss'
+import 'assets/scss/phone.scss'
 
 // Dev-only hook for the e2e acceptance script (this client's own view + socket; no hidden server state).
 if (import.meta.env.DEV) Object.assign(window, { __netagiri: { store, socket: gameSocket } })

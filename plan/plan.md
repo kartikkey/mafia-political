@@ -1,58 +1,86 @@
-# NETAGIRI Lobby: Invite Link and Single-Bot Removal
+# NETAGIRI: Calmer Pace and Phone-Friendly Play
 
-The host can copy an invite link from the lobby and send it to friends. A friend who opens the link lands on the join screen with the room code already filled in.
-In the lobby, the host can also remove any single bot, or remove all bots at once as today.
+NETAGIRI will run at a noticeably calmer pace. Walking, eliminations, sabotage, meetings and bots all slow down by about 25–35%.
+The whole game will also be playable on a phone, held upright or sideways. Phones get an on-screen joystick and a much less cluttered screen.
 
 ## Who it's for
-- **Hosts** who create a room and want to bring friends in quickly, without reading the room code out loud.
-- **Invited friends**, who open a link and only need to type their name.
+- **Players who found matches too frantic.** They get more time to think, talk and vote.
+- **Players joining from a phone,** for example friends who open the invite link on WhatsApp.
 
 ## Core features and experience
-- **Copy invite link (lobby):**
-  - The lobby shows a "Copy invite link" button next to the room code.
-  - Tapping it copies a link like `https://deep-state-game.emergent.host/?room=ABCDE` and shows a short "Link copied" confirmation.
-  - On phones that support it, a "Share" option opens the phone's own share sheet (WhatsApp, Messages and so on).
-  - If copying isn't allowed, the link is shown selected in a small box so it can be copied by hand.
-  - Every player in the lobby sees the button, not just the host.
-- **Opening an invite link:**
-  - The link opens the join screen with the room code already filled in, and a note says "You're invited to room ABCDE".
-  - The friend picks a name and an avatar, then taps Join.
-  - The usual errors still apply: room not found, match already started, name taken, room full.
-- **Remove a single bot (host only, lobby):**
-  - Each bot in the lobby player list has its own small remove (×) button.
-  - Removing a bot frees its seat right away, and everyone's lobby list updates.
-  - The existing "Remove all bots" button stays.
-  - Players who aren't the host don't see the remove buttons, and the server rejects removal requests from them.
+
+### 1. Calmer pace (all devices)
+| What | Now | New |
+|---|---|---|
+| Walking speed | 160 | 120 (25% slower) |
+| Elimination cooldown | 25 s | 35 s |
+| First elimination after match start | 12 s | 18 s |
+| Sabotage cooldown | 30 s | 45 s |
+| Power cut length | 15 s | 18 s |
+| Document leak length | 20 s | 25 s |
+| Emergency meeting cooldown | 60 s | 75 s |
+| Role reveal screen | 4 s | 6 s |
+| "Meeting called" transition | 2 s | 3 s |
+| Discussion | 40 s | 55 s |
+| Voting | 20 s | 30 s |
+| Vote results screen | 4 s | 6 s |
+
+**Bots slow down as well:**
+- They pause longer between tasks: 3–7 s instead of 1.5–4 s.
+- Each task takes them longer: 7–12 s instead of 5–9 s.
+- Bot agents try to eliminate about half as often.
+- Bots wait longer before voting: 5–20 s instead of 2.5–12 s.
+
+These numbers are easy to tweak later.
+
+### 2. Phone layout (screens narrower than a tablet)
+- **Joystick:** a thumb-stick in the bottom-left corner moves the character. Keyboard controls still work on desktop.
+- **Action buttons in the bottom-right:**
+  - The buttons show only the actions available right now: Use / Task, Report, Eliminate, Sabotage, Emergency meeting.
+  - Each is a large round button, at least 56 px.
+- **Less clutter:**
+  - The players list, task list and map overlay collapse into small icon buttons along the top. Tapping one opens it as a sheet over the map; tapping again or swiping it away closes it.
+  - The news ticker becomes a single slim line.
+  - Cooldown timers show on the action buttons themselves, not as separate panels.
+- **Mini-games** open full screen on phones, with larger drag targets and buttons.
+- **Meeting screen:**
+  - Vote cards sit in a 2-column grid when the phone is upright, and 3–4 columns when it's sideways.
+  - Chat is a drawer that slides up from the bottom, with an unread count.
+  - The replay minimap shrinks to fit the screen.
+- **Join, Lobby and Results** stack into one column. Every button is easy to tap.
+- **Both orientations:**
+  - Upright: the map fills the screen, the joystick and action buttons sit at the bottom, and the icons sit at the top.
+  - Sideways: the joystick and buttons sit at the left and right edges, so the map gets more room.
+- **Fewer accidental gestures:** the page won't zoom or scroll while you play. The joystick and buttons won't trigger text selection or pull-to-refresh.
 
 ## User flow
-1. The host creates a room and lands in the lobby.
-2. The host taps "Copy invite link" and pastes it into a chat.
-3. A friend opens the link and sees the join screen with the room code filled in. They type a name and tap Join.
-4. The host fills the empty seats with bots, then removes single bots with × as friends arrive.
-5. The host starts the match when there are enough players.
+1. A friend opens the invite link on a phone, picks a name and an avatar, and joins the lobby. The lobby fits the screen with no sideways scrolling.
+2. The match starts. The role reveal stays up a little longer.
+3. The player walks with the joystick. When they're near a station, "Use" appears in the bottom-right, and tapping it opens the mini-game full screen.
+4. A body is reported. Everyone has 55 s to discuss in the chat drawer and 30 s to vote with the large vote cards.
+5. Results show in one column, with Play again and the invite link easy to reach.
 
 ## UI/UX feel
-- Matches the current 16-bit Parliament look: the same pixel fonts, colours and button styles.
-- The copy button briefly changes to "Copied" with a tick. The × on a bot row is small and appears clearly on hover or tap.
-- On phones, the invite link and remove buttons are easy to tap.
+- The same 16-bit Parliament look, with the same fonts and colours.
+- Phone controls are semi-transparent pixel-style buttons, so they don't hide the map.
+- Sheets and the chat drawer slide in quickly. Buttons give a small press animation.
 
 ## Implementation phases
 - **Phase 1 (MVP, built now):**
-  - Copy invite link, plus the phone share option.
-  - Join screen with the room code filled in from the link.
-  - Per-bot remove button for the host, checked by the server.
-  - Existing "Remove all bots" kept.
+  - The calmer pace values and slower bots.
+  - The phone layout for every screen (Join, Lobby, Game, Mini-games, Meeting, Results), upright and sideways.
+  - The joystick, the action buttons that change with what's possible, and the collapsible top panels.
 - **Phase 2:**
-  - Show a QR code of the invite link in the lobby, for friends in the same room.
-  - Let the host kick a human player out of the lobby.
+  - Match speed presets the host picks in the lobby: Relaxed, Normal, Fast.
+  - Light vibration on phones for eliminations, sabotage alerts and meeting calls.
 - **Phase 3:**
-  - Private or public rooms.
-  - A "Play again with the same group" link after the match.
+  - Settings to move the joystick to the left or right side and change its size.
+  - An "add to home screen" app-style install, with full-screen play.
 
 ## Assumptions
-- The link uses the address of whichever site is open (preview or live), so it works in both.
-- The link only fills in the code. The friend still chooses their name and avatar.
-- Any player in the lobby can copy the link. Only the host can remove bots.
-- Bots can only be removed in the lobby, never during a match.
-- Removing a bot doesn't add a replacement. The host can tap "Fill seats with bots" again.
-- If the link's room no longer exists, the friend sees the normal "Room not found" message and can type another code.
+- "Noticeably calmer" means the values in the table above. They apply to every match. There is no speed setting in Phase 1.
+- Walking slows for everyone, ghosts included. Bots still follow the same rules as human players.
+- The phone layout applies to screens narrower than a typical tablet. Tablets and desktops keep the current layout.
+- The keyboard still works on desktop. The joystick appears only on touch screens.
+- No game rules change, only timing and layout.
+- The new timings reach the live site only after the next deploy.

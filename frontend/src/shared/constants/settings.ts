@@ -8,31 +8,31 @@ export const MATCH_SETTINGS = {
   maxPlayers: 10,
 
   /** World units per second. Same for every player (Spec §1.2). */
-  moveSpeed: 160,
+  moveSpeed: 120,
 
-  eliminationCooldownMs: 25_000,
+  eliminationCooldownMs: 35_000,
   /** Grace period after the match starts before any elimination (players leave spawn). */
-  initialEliminationCooldownMs: 12_000,
+  initialEliminationCooldownMs: 18_000,
   /** Elimination radius in world pixels (~1 tile). */
   eliminationRange: 40,
   /** Shared interaction radius for tasks, bodies, sabotage objects. */
   interactionRange: 48,
   reportRange: 56,
 
-  roleRevealMs: 4_000,
-  meetingTransitionMs: 2_000,
-  discussionMs: 40_000,
-  votingMs: 20_000,
-  voteResultsMs: 4_000,
+  roleRevealMs: 6_000,
+  meetingTransitionMs: 3_000,
+  discussionMs: 55_000,
+  votingMs: 30_000,
+  voteResultsMs: 6_000,
   resumeMs: 2_000,
 
   /** Global emergency-button cooldown (Spec §8.2: global is simplest). */
-  emergencyMeetingCooldownMs: 60_000,
+  emergencyMeetingCooldownMs: 75_000,
 
-  powerCutDurationMs: 15_000,
-  sabotageCooldownMs: 30_000,
+  powerCutDurationMs: 18_000,
+  sabotageCooldownMs: 45_000,
   /** Document Leak: one task station offline for this long. */
-  documentLeakDurationMs: 20_000,
+  documentLeakDurationMs: 25_000,
 
   /** Fallback hold-to-complete task duration (Spec §6.4). */
   holdTaskMs: 4_000,
