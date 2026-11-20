@@ -6,9 +6,13 @@
 /** Walking speed in world units per second (keys and joystick). Must equal MOVE_SPEED in backend/game/shared.py. */
 export const PLAYER_SPEED = 180
 
+/** Most players one room can hold, including the host. Must equal MAX_PLAYERS_PER_ROOM in backend/game/shared.py. */
+export const MAX_PLAYERS_PER_ROOM = 6
+
 export const MATCH_SETTINGS = {
   minPlayers: 6,
-  maxPlayers: 10,
+  /** Room cap incl. host. Server enforces MAX_PLAYERS_PER_ROOM in backend/game/shared.py. */
+  maxPlayers: MAX_PLAYERS_PER_ROOM,
 
   /** World units per second. Same for every player (Spec §1.2). */
   moveSpeed: PLAYER_SPEED,

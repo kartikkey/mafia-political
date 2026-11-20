@@ -160,7 +160,7 @@ export default function Game() {
           <>
             <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedTasks} total={match.totalTasks} players={match.players} />
             <PlayersAlive players={match.players} />
-            <ControlsLegend deep={deep} zoom={zoom} onZoom={cycleZoom} onMap={toggleMap} onHelp={toggleHelp} />
+            <ControlsLegend onHelp={toggleHelp} />
           </>
         )}
         {phone && touch && playing && <Joystick stick={stick} />}

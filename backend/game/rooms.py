@@ -50,10 +50,11 @@ class RoomManager:
             return "This match just ended — try again once the group is back in the lobby" if match.state == "GAME_OVER" else "Match already in progress"
         if any(p.name.lower() == name.lower() for p in match.connected_players):
             return "Name already taken in this room"
-        if len(match.connected_players) >= S.MAX_PLAYERS:
+        # Handlers run one at a time on the event loop, so two joins can't both take the last seat.
+        if len(match.connected_players) >= S.MAX_PLAYERS_PER_ROOM:
             bot = next((p for p in match.connected_players if p.is_bot), None)
             if not bot:
-                return "Room is full"
+                return f"Room is full ({S.MAX_PLAYERS_PER_ROOM}/{S.MAX_PLAYERS_PER_ROOM} players)"
             self.remove_bot(match, bot.id)
         return match, self._add(match, sid, name, avatar, False)
 
@@ -128,4 +129,4 @@ class RoomManager:
     def lobby_view(self, match: Match) -> dict:
         return {"roomCode": match.room_code, "hostId": match.host_id or "",
                 "players": [x for x in match.public_players() if x["connected"]],
-                "minPlayers": S.MIN_PLAYERS, "maxPlayers": S.MAX_PLAYERS}
+                "minPlayers": S.MIN_PLAYERS, "maxPlayers": S.MAX_PLAYERS_PER_ROOM}

@@ -4,7 +4,7 @@ import random
 import time
 
 MIN_PLAYERS = 6
-MAX_PLAYERS = 10
+MAX_PLAYERS_PER_ROOM = 6  # room cap incl. host; frontend mirrors it in shared/constants/settings.ts
 MOVE_SPEED = 180  # PLAYER_SPEED (world units/s); keep equal to moveSpeed in frontend/src/shared/constants/settings.ts
 ELIMINATION_COOLDOWN_MS = 35_000
 INITIAL_ELIMINATION_COOLDOWN_MS = 18_000

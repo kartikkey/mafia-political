@@ -77,3 +77,5 @@
   figcaption { color: #0b1220; font-size: 12px; }
 }
 @keyframes invite-pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+.lobby__count { margin: 0; font-family: var(--f-heading); font-size: 10px; color: var(--c-accent); }

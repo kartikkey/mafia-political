@@ -149,8 +149,8 @@ class Match:
         ids = [p.id for p in self.connected_players]
         if len(ids) < S.MIN_PLAYERS:
             return f"Need at least {S.MIN_PLAYERS} players"
-        if len(ids) > S.MAX_PLAYERS:
-            return f"At most {S.MAX_PLAYERS} players"
+        if len(ids) > S.MAX_PLAYERS_PER_ROOM:
+            return f"At most {S.MAX_PLAYERS_PER_ROOM} players"
         roles = S.assign_roles(ids)
         for i, pid in enumerate(ids):
             p = self.players[pid]

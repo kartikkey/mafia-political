@@ -1,3 +1,4 @@
+import { MATCH_SETTINGS } from '@netagiri/shared'
 import { useAppDispatch, useAppSelector } from 'common/hooks/redux'
 import { useMatchNavigation } from 'common/hooks/useMatchNavigation'
 import PixelButton from 'common/components/PixelButton'
@@ -21,19 +22,25 @@ export default function Lobby() {
   const min = lobby?.minPlayers ?? 6
   const enough = players.length >= min
   const bots = players.filter((p) => p.isBot).length
+  const max = lobby?.maxPlayers ?? MATCH_SETTINGS.maxPlayers
+  // Bots give up their seat to joining humans, so the room is only full when every seat is a human.
+  const roomFull = players.length >= max && bots === 0
 
   return (
     <div className="page lobby">
       <div className="page-corner"><MuteToggle /></div>
       <h1>NETAGIRI</h1>
       <div className="lobby__grid">
-        <PixelPanel title={`Members of Parliament (${players.length}/${lobby?.maxPlayers ?? 10})`}>
-          <PlayerRoster players={players} meId={playerId} maxPlayers={lobby?.maxPlayers ?? 10} onRemoveBot={isHost ? (id) => dispatch(removeBot(id)) : undefined} onKick={isHost ? (id) => dispatch(kickPlayer(id)) : undefined} />
+        <PixelPanel title={`Members of Parliament (${players.length}/${max} players)`}>
+          <PlayerRoster players={players} meId={playerId} maxPlayers={max} onRemoveBot={isHost ? (id) => dispatch(removeBot(id)) : undefined} onKick={isHost ? (id) => dispatch(kickPlayer(id)) : undefined} />
         </PixelPanel>
 
         <PixelPanel title="Session">
           {roomCode && <RoomCodeCard code={roomCode} />}
-          {roomCode && <InviteLink code={roomCode} />}
+          <p className="lobby__count" data-testid="lobby-player-count">{players.length}/{max} players</p>
+          {roomCode && (roomFull
+            ? <p className="muted" data-testid="room-full-note">Room is full ({max}/{max} players) — invites are paused until a seat opens.</p>
+            : <InviteLink code={roomCode} />)}
           <p className="muted">
             {enough ? 'Quorum reached.' : `Need ${min - players.length} more MP${min - players.length === 1 ? '' : 's'} (min ${min}).`}
           </p>
