@@ -1,0 +1,41 @@
+{
+  "summary": "Iteration 15: retest of the iteration 14 fix (when a vote target leaves during VOTING, votes cast for them become SKIP). The fix works on the server and in the UI. Backend: 3/3 passed (2 new socket tests + 1 iteration 14 regression). Frontend: new Playwright run over the public URL with 2 browser players and 4 socket players passed 15/15. The 'left' tag now computes to 8px. Found 2 small cosmetic issues, listed below.",
+  "requested_items": {
+    "Socket: A votes for B, B leaves -> A's vote becomes SKIP; B's own vote removed; A re-vote rejected; immediate VOTE_RESULTS; leaver never ejected": "PASSED (tests/test_leave_votes_skip.py). A re-vote returns {ok:false, reason:'Vote already cast'}. After the other 4 voted SKIP, VOTE_RESULTS arrived in 0.15s with counts {SKIP:5}. B is not in counts, X (B's own target) has 0, ejectedPlayerId is null. Second test: everyone else had voted (4 for L, 1 SKIP), then L left. VOTE_RESULTS arrived 0.1s later with {SKIP:5} and no ejection, so the leave itself finishes the vote. Votes are not readable from outside the server process, so the SKIP conversion was checked through the tally counts",
+    "UI: A still shows 'Vote confirmed', matching the server; results count the vote as Skip": "PASSED. After B left through the UI, A stays in VOTING. vote-confirmed shows 'You voted: TEST_15B. Votes are final.', store.meeting.myVote is kept, and A is still in votedPlayerIds. The server rejects A's re-vote sent on A's own socket, so there is no stuck state. The vote-results panel appeared 293ms after the last vote: 'Skip Vote 5, No majority — nobody was removed.'",
+    "Players panel 'left' tag 8px": "PASSED. getComputedStyle fontSize is 8px. The screenshot is readable, white on dark red"
+  },
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Meeting VOTING after a voter leaves", "issue": "Cosmetic. The leaver's own vote is dropped on the server, but the client keeps the leaver's id in meeting.votedPlayerIds, so the LEFT player's card still shows the 'VOTED' badge. The badge does not change the tally.", "affected_selectors": ["[data-testid^=vote-card-voted-]"]}
+    ],
+    "design_issues": [
+      {"screen": "Meeting (VOTING) after a player leaves", "issues": [
+        "The player-left-notice toast sits on top of the meeting timer text ('Voting closes in ..') in the header row, which hides the countdown while the toast shows",
+        "Optional: A's bar still says 'You voted: TEST_15B' even though that vote now counts as Skip. A short note such as '(left — counted as Skip)' would make this clear"
+      ]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_leave_votes_skip.py",
+    "/app/backend/tests/test_leave_votes.py",
+    "/app/e2e/t1-iter15-leave-skip.cjs",
+    "/app/test_reports/pytest/iter15_leave_skip.xml"
+  ],
+  "action_items": [
+    "Optional: on PLAYER_LEFT during VOTING, remove the leaver from meeting.votedPlayerIds so the VOTED badge disappears from the LEFT card",
+    "Optional: move player-left-notice so it does not cover meeting-timer, and/or note in vote-confirmed when the chosen target left (counted as Skip)"
+  ],
+  "critical_code_review_comments": [
+    "mark_disconnected: votes for the leaver are converted to SKIP and the leaver's own vote is popped. after_leave() calls end_voting when all_voted() is true, which gives the immediate results. This is correct, and it also covers the expire_grace path.",
+    "tests/test_leave_votes.py (iteration 14): the 'vote for leaver rejected' assertion now passes because the voter already voted ('Vote already cast'), not because of 'Invalid vote'. It still passes but no longer tests what it was written for. The new test file covers the new behaviour."
+  ],
+  "updated_files": ["/app/backend/tests/test_leave_votes_skip.py (new)", "/app/e2e/t1-iter15-leave-skip.cjs (new)"],
+  "success_rate": {"backend": "100% (3/3)", "frontend": "100% (15/15)"},
+  "seed_data_creation": "None. Only temporary TEST_15*/TESTLvs*/TESTLvi* rooms, which close when the clients leave",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend: cd /app/backend && /root/.venv/bin/python -m pytest tests/test_leave_votes_skip.py -p no:xdist -s (~90s). UI: node e2e/t1-iter15-leave-skip.cjs <URL> (~60s). EMERGENCY_MEETING returns 'Meeting in progress' during role reveal, so retry on that as well as on Cooldown."
+}
