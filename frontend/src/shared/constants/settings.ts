@@ -28,8 +28,8 @@ export const MATCH_SETTINGS = {
 
   roleRevealMs: 6_000,
   meetingTransitionMs: 3_000,
-  discussionMs: 55_000,
-  votingMs: 30_000,
+  discussionMs: 30_000,
+  votingMs: 10_000,
   voteResultsMs: 6_000,
   resumeMs: 2_000,
 
@@ -43,6 +43,8 @@ export const MATCH_SETTINGS = {
 
   /** Fallback hold-to-complete task duration (Spec §6.4). */
   holdTaskMs: 4_000,
+  /** Time limit for every task mini-game; server: TASK_TIME_LIMIT_MS. */
+  taskTimeLimitMs: 15_000,
   /** Network jitter allowance when checking a hold duration. */
   holdToleranceMs: 300,
 

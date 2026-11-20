@@ -283,6 +283,9 @@ class Match:
         if is_repair and self.sabotage["powerStatus"] != "OUT":
             p.open_task = None
             return "Power is already on"
+        if now - op["openedAt"] > S.TASK_TIME_LIMIT_MS + S.TASK_TIME_GRACE_MS:
+            p.open_task = None
+            return "Time's up — open the task again"
         if op["answer"] is None:
             valid = now - op["openedAt"] >= S.HOLD_TASK_MS - S.HOLD_TOLERANCE_MS
         else:

@@ -164,7 +164,7 @@ export default function Game() {
           </>
         )}
         {phone && touch && playing && <Joystick stick={stick} />}
-        <ActionBar actions={actions} feedback={feedback} feedbackAt={feedbackAt} compact={phone} />
+        <ActionBar actions={actions} feedback={feedback} feedbackAt={feedbackAt} faction={role?.faction ?? null} />
       </div>
       {phone && sheet === 'tasks' && (
         <Sheet title="Tasks" onClose={() => setSheet(null)} testid="tasks-sheet">

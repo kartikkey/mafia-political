@@ -1,7 +1,9 @@
-import { REPAIR_TASK_ID, type TaskInstance, type TaskPuzzle } from '@netagiri/shared'
+import { useEffect, useState } from 'react'
+import { MATCH_SETTINGS, REPAIR_TASK_ID, type TaskInstance, type TaskPuzzle } from '@netagiri/shared'
 import Modal from 'common/components/Modal'
 import { useAppDispatch, useAppSelector } from 'common/hooks/redux'
 import { completeTask, dismissTask } from 'slices/game/thunk'
+import { setFeedback } from 'slices/game/reducer'
 import HoldTask from './minigames/HoldTask'
 import FileSort from './minigames/FileSort'
 import RestorePower from './minigames/RestorePower'
@@ -27,6 +29,7 @@ export default function TaskModal({ tasks }: { tasks: TaskInstance[] }) {
   return (
     <Modal title={title} onClose={() => dispatch(dismissTask())}>
       <div className="task-modal" data-testid="task-modal" data-puzzle-type={activePuzzle.type}>
+        <TaskTimer key={activeTaskId} onExpire={() => { dispatch(dismissTask()); dispatch(setFeedback("Time's up — try the task again")) }} />
         <p className="task-modal__hint">{INSTRUCTIONS[activePuzzle.type]}</p>
         {activePuzzle.type === 'HOLD' && <HoldTask puzzle={activePuzzle} {...common} />}
         {activePuzzle.type === 'FILE_SORT' && <FileSort puzzle={activePuzzle} {...common} />}
@@ -35,5 +38,30 @@ export default function TaskModal({ tasks }: { tasks: TaskInstance[] }) {
         {taskError && <p className="task-modal__error" role="alert" data-testid="task-error">{taskError}</p>}
       </div>
     </Modal>
+  )
+}
+
+/** 15 s mini-game limit (server enforces it too). Remounts per task via `key`. */
+function TaskTimer({ onExpire }: { onExpire: () => void }) {
+  const limit = MATCH_SETTINGS.taskTimeLimitMs
+  const [start] = useState(() => Date.now())
+  const [left, setLeft] = useState<number>(limit)
+  useEffect(() => {
+    const id = setInterval(() => {
+      const rest = limit - (Date.now() - start)
+      setLeft(Math.max(0, rest))
+      if (rest <= 0) {
+        clearInterval(id)
+        onExpire()
+      }
+    }, 200)
+    return () => clearInterval(id)
+  }, [])
+  const secs = Math.ceil(left / 1000)
+  return (
+    <div className={`task-timer ${secs <= 5 ? 'is-low' : ''}`} role="timer" aria-label={`${secs} seconds left`} data-testid="task-timer">
+      <span className="task-timer__bar"><span style={{ width: `${(left / limit) * 100}%` }} /></span>
+      <span data-testid="task-timer-seconds">{secs}s</span>
+    </div>
   )
 }

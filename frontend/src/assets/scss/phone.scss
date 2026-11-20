@@ -134,7 +134,6 @@ html, body { overscroll-behavior: none; }
   background: var(--c-red); border: 2px solid #000; font-size: 9px;
 }
 
-.round-btn__cooldown { font-family: var(--f-heading); font-size: 13px; line-height: 20px; color: var(--c-ink); text-shadow: 2px 2px 0 #000; }
 
 @media #{$phone} {
   body { font-size: 18px; }
@@ -145,7 +144,7 @@ body {
 
   .game-layout { height: 100dvh; }
   h1 { font-size: 20px; }
-  .game, .joystick, .action-bar, .phone-bar { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .game, .joystick, .action-cluster, .phone-bar { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .game { touch-action: none; }
 
   .news-ticker {
@@ -160,23 +159,11 @@ body {
   .game-layout__reconnecting { font-size: 12px; padding: 4px 8px; }
 
   // Game
-  .game__prompt { bottom: 156px; font-size: 16px; padding: 4px var(--s-2); white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 24px); }
+  .game__prompt { bottom: 200px; font-size: 16px; padding: 4px var(--s-2); white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 24px); }
   .game__dead { top: 56px; font-size: 7px; max-width: calc(100% - 24px); }
   .leak-banner, .power-banner { top: 56px; font-size: 7px; padding: 4px var(--s-2); white-space: normal; max-width: calc(100% - 24px); }
 
-  .action-bar {
-    right: calc(var(--s-3) + env(safe-area-inset-right));
-    bottom: calc(var(--s-3) + env(safe-area-inset-bottom));
-    &__buttons { flex-wrap: wrap-reverse; justify-content: flex-end; max-width: 200px; gap: var(--s-2); }
-    &__slot { width: auto; }
-    &__feedback { font-size: 16px; max-width: 200px; text-align: right; }
-  }
-  .action-bar--compact .round-btn {
-    width: 60px; height: 60px; border-width: 3px; opacity: 0.88;
-    svg { width: 20px; height: 20px; }
-    .round-btn__label { font-size: 6px; }
-    &:hover:not(:disabled) { transform: none; }
-  }
+  .action-cluster { --action-offset-right: 12px; --action-offset-bottom: 12px; }
 
   .map-overlay__canvas { width: min(96vw, calc((100dvh - 120px) * 1280 / 832)); }
   .map-overlay__head { gap: var(--s-2); .map-overlay__legend { font-size: 14px; } }
@@ -223,7 +210,6 @@ body {
 body {
   .meeting__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .joystick { width: 112px; height: 112px; }
-  .action-bar__buttons { flex-direction: column-reverse; flex-wrap: wrap-reverse; max-height: calc(100dvh - 120px); max-width: none; align-content: flex-start; }
   .game__prompt { bottom: var(--s-4); }
 }
 }

@@ -82,7 +82,7 @@
   padding: var(--s-3);
 
   &--tasks { top: var(--s-3); left: var(--s-3); width: 250px; max-height: calc(100% - 300px); overflow-y: auto; }
-  &--players { top: var(--s-3); right: var(--s-3); width: 210px; max-height: calc(100% - 200px); overflow-y: auto; }
+  &--players { top: var(--s-3); right: var(--s-3); width: 210px; max-height: calc(100% - 260px); overflow-y: auto; }
   &--legend {
     bottom: var(--s-3); left: var(--s-3); padding: 4px var(--s-3); background: rgba(17, 28, 40, 0.95);
     .hud__zoom { margin: 0; font-size: 20px; }
@@ -128,59 +128,107 @@
   }
 }
 
-.action-bar {
-  position: absolute;
-  right: var(--s-3);
-  bottom: var(--s-3);
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--s-2);
+// Radial action cluster. Tweak sizes / corner offset / arc / opacity HERE (one place);
+// button order + arc angles live in components/actionCluster.config.ts.
+.action-cluster {
+  --action-primary-size: clamp(60px, 9vmin, 72px);
+  --action-secondary-size: clamp(44px, 6.4vmin, 52px);
+  --action-offset-right: 16px;
+  --action-offset-bottom: 16px;
+  --action-arc-gap: 6px;
+  --action-button-opacity: 0.8;
+  // Radius: at least clear of the primary, and wide enough that neighbours on the arc don't touch.
+  --action-arc-min-radius: calc(var(--action-primary-size) / 2 + var(--action-secondary-size) / 2 + 8px);
+  --action-arc-radius: max(var(--action-arc-min-radius), calc((var(--action-secondary-size) + var(--action-arc-gap)) / (2 * sin(var(--action-step) / 2))));
 
-  &__buttons { display: flex; gap: var(--s-3); align-items: flex-start; }
-  &__slot { display: flex; flex-direction: column; align-items: center; width: 92px; }
-  &__feedback {
+  position: absolute;
+  right: calc(var(--action-offset-right) + env(safe-area-inset-right));
+  bottom: calc(var(--action-offset-bottom) + env(safe-area-inset-bottom));
+  z-index: 6; // below task / mini-game modals (z 50)
+  width: var(--action-primary-size);
+  height: var(--action-primary-size);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &__slot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%)
+      translate(calc(cos(var(--angle)) * var(--action-arc-radius)), calc(sin(var(--angle)) * var(--action-arc-radius) * -1));
+    &.is-primary { transform: translate(-50%, -50%); }
+  }
+  &__toast {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--action-primary-size) / 2 + var(--action-arc-radius) + var(--action-secondary-size) / 2 + 8px);
     margin: 0;
+    width: max-content;
+    max-width: min(320px, 70vw);
+    text-align: right;
+    font-size: 16px;
+    line-height: 1.1;
     background: rgba(17, 28, 40, 0.92);
     border: 2px solid var(--c-accent);
     color: var(--c-accent);
-    padding: 2px var(--s-3);
+    padding: 3px var(--s-2);
     animation: prompt-in 0.15s ease-out;
   }
-  &__reason { font-size: 15px; text-align: center; color: var(--c-ink); text-shadow: 1px 1px 0 #000; min-height: 18px; line-height: 1; margin-top: 4px; }
 }
 
-.round-btn {
+.cluster-btn {
+  --size: var(--action-secondary-size);
   position: relative;
-  width: 84px;
-  height: 84px;
+  width: var(--size);
+  height: var(--size);
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 50%;
-  border: 4px solid #000;
-  box-shadow: inset -4px -4px 0 rgba(0, 0, 0, 0.35), inset 4px 4px 0 rgba(255, 255, 255, 0.22), var(--shadow-pixel);
+  border: 3px solid #000;
+  box-shadow: inset -3px -3px 0 rgba(0, 0, 0, 0.35), inset 3px 3px 0 rgba(255, 255, 255, 0.2), 2px 2px 0 #000;
   color: var(--c-ink);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
+  padding: 0;
   cursor: pointer;
-  transition: transform 0.08s, filter 0.15s;
+  opacity: var(--action-button-opacity);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: visible;
+  transition: transform 0.08s, opacity 0.12s, border-color 0.12s, filter 0.15s;
 
-  &--green { background: var(--c-green); }
-  &--danger { background: var(--c-red); }
-  &--primary { background: var(--c-accent); color: var(--c-primary-deep); }
-  &--ghost { background: #4a4e53; }
-  &__label { font-family: var(--f-heading); font-size: 7px; text-transform: uppercase; }
+  .is-primary & { --size: var(--action-primary-size); border-width: 4px; }
+
+  &--green { background: rgba(63, 157, 78, 0.92); }
+  &--danger { background: rgba(192, 57, 43, 0.92); }
+  &--primary { background: rgba(242, 193, 78, 0.92); color: var(--c-primary-deep); }
+  &--ghost { background: rgba(74, 78, 83, 0.92); }
+
+  &__icon { width: 40%; height: 40%; position: relative; }
+  &__label { position: relative; font-family: var(--f-heading); font-size: 6px; line-height: 1; text-transform: uppercase; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6); }
+  .cluster-btn--primary &__label { text-shadow: none; }
   &__key {
-    position: absolute; top: -6px; right: -6px;
-    font-family: var(--f-heading); font-size: 7px;
+    position: absolute; top: -5px; right: -5px;
+    font-family: var(--f-heading); font-size: 6px; line-height: 1;
     background: var(--c-beige); color: var(--c-primary-deep);
-    border: 2px solid #000; padding: 2px 3px;
+    border: 2px solid #000; padding: 2px;
   }
-  &:hover:not(:disabled) { transform: translateY(-2px); }
-  &:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
-  &:disabled { filter: grayscale(0.85) brightness(0.6); cursor: not-allowed; }
+  &__sweep {
+    position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(rgba(0, 0, 0, 0.62) calc(var(--sweep) * 1turn), rgba(0, 0, 0, 0.15) 0);
+  }
+  &__cooldown { position: relative; font-family: var(--f-heading); font-size: 11px; color: var(--c-ink); text-shadow: 2px 2px 0 #000; }
+
+  &:hover:not(:disabled) { opacity: 1; transform: scale(1.06); border-color: var(--c-ivory, #f4ead5); }
+  &:active:not(:disabled) { opacity: 1; transform: scale(0.94); border-color: var(--c-accent); }
+  &:disabled { opacity: calc(var(--action-button-opacity) * 0.7); filter: grayscale(0.8) brightness(0.75); cursor: not-allowed; border-style: dashed; }
+  &.is-cooling:disabled { filter: grayscale(0.4); }
   &:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
 }
 
@@ -420,3 +468,15 @@
 }
 @keyframes controls-help-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes controls-help-pop { from { transform: scale(0.94); opacity: 0; } to { transform: none; opacity: 1; } }
+
+.task-timer {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+  font-family: var(--f-heading);
+  font-size: 10px;
+  color: var(--c-accent);
+  &__bar { flex: 1; height: 10px; background: #0b1219; border: 2px solid #000; span { display: block; height: 100%; background: var(--c-accent); transition: width 0.2s linear; } }
+  &.is-low { color: #ff8f84; .task-timer__bar span { background: var(--c-red); } }
+}
