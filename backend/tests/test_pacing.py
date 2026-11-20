@@ -37,7 +37,7 @@ def test_calmer_pace_timings():
             check("constants", (S.MOVE_SPEED, S.ELIMINATION_COOLDOWN_MS, S.INITIAL_ELIMINATION_COOLDOWN_MS, S.SABOTAGE_COOLDOWN_MS,
                                 S.POWER_CUT_DURATION_MS, S.DOCUMENT_LEAK_DURATION_MS, S.EMERGENCY_MEETING_COOLDOWN_MS, S.ROLE_REVEAL_MS,
                                 S.MEETING_TRANSITION_MS, S.DISCUSSION_MS, S.VOTING_MS, S.VOTE_RESULTS_MS)
-                  == (120, 35000, 18000, 45000, 18000, 25000, 75000, 6000, 3000, 55000, 30000, 6000))
+                  == (180, 35000, 18000, 45000, 18000, 25000, 75000, 6000, 3000, 55000, 30000, 6000))
             r = await cl[0].call("CREATE_ROOM", {"name": cl[0].name, "avatar": 0})
             code = r["data"]["roomCode"]
             cl[0].pid = r["data"]["playerId"]
@@ -61,7 +61,7 @@ def test_calmer_pace_timings():
                 me = next(p for p in x.state["players"] if p["id"] == x.pid)
                 x.pos = dict(me["position"])
 
-            # Move-speed enforcement: 120 u/s + 8 slack. Wait 0.5s then jump 75 units (max ~68) -> reject; 55 -> accept
+            # Move-speed enforcement: 180 u/s + 8 slack. Wait 0.5s then jump 120 units (max ~98) -> reject; 60 -> accept
             g0 = gov[0]
             start = dict(g0.pos)
             # find a walkable horizontal target
@@ -81,23 +81,23 @@ def test_calmer_pace_timings():
             obs = [m for m in cl[0 if cl[0] is not g0 else 1].got("PLAYER_MOVED", t0) if m["playerId"] == g0.pid]
             check("move 40u after 0.5s accepted", obs and obs[-1]["position"] == near and not g0.got("PLAYER_MOVED", t0), obs)
             g0.pos = dict(near)
-            # now last_move_at is fresh: 80u within ~0.5s (max 120*0.5+8=68) must be rejected
+            # now last_move_at is fresh: 120u within ~0.5s (max 180*0.5+8=98) must be rejected
             start = dict(near)
-            far = walkable_offset(80)
+            far = walkable_offset(120)
             if far:
                 t0 = time.time()
                 await g0.sio.emit("PLAYER_MOVED", {"position": far, "facing": "right"})
                 await asyncio.sleep(0.5)
                 sb = g0.got("PLAYER_MOVED", t0)
-                check("move too fast (80u in ~0.5s) rejected", sb and sb[-1]["position"] == start, sb)
-            # 62u after ~0.5s (<= 68) accepted
+                check("move too fast (120u in ~0.5s) rejected", sb and sb[-1]["position"] == start, sb)
+            # 60u after ~0.5s (<= 98) accepted
             await asyncio.sleep(0.05)
             ok62 = walkable_offset(60)
             if ok62:
                 t0 = time.time()
                 await g0.sio.emit("PLAYER_MOVED", {"position": ok62, "facing": "right"})
                 await asyncio.sleep(0.4)
-                check("move 60u after ~1s accepted (within 120u/s+8)", not g0.got("PLAYER_MOVED", t0), g0.got("PLAYER_MOVED", t0))
+                check("move 60u after ~1s accepted (within 180u/s+8)", not g0.got("PLAYER_MOVED", t0), g0.got("PLAYER_MOVED", t0))
                 if not g0.got("PLAYER_MOVED", t0):
                     g0.pos = dict(ok62)
 

@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="122.157" timestamp="2026-11-20T09:25:22.959099+00:00" hostname="agent-env-6c03c477-20cf-4e5b-8d97-cd07abe122cf"><testcase classname="tests.test_pacing" name="test_calmer_pace_timings" time="121.987" /></testsuite></testsuites>

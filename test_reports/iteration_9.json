@@ -1,0 +1,24 @@
+{
+  "summary": "Iteration 9 tested the H controls-help overlay and PLAYER_SPEED 180 through the public URL. e2e/t1-iter9-help-speed.cjs passed 39/39 (1920x800 desktop plus a 390x844 touch phone; 5 socket clients plus 1 page). HELP OVERLAY: the hint reads 'Press H for controls', and pressing H or clicking the hint opens controls-help-overlay. The panel is exactly centred (960,400) and 526x417. The backdrop is rgba(5,8,14,.6) with backdrop-filter blur(6px). It lists WASD/Arrows, E, SPACE/R, ESC, Z, M and H. While it is open: holding D, ArrowDown or W sent no PLAYER_MOVED to other clients; M did not open map-overlay; Z left data-zoom unchanged; E did not open a task modal. Clicking inside the panel keeps it open. It closes with H, Esc, a backdrop click and controls-help-close. After closing, Z and M work again. Typing 'hhh' in an input added to the game page does not open it. SPEED: holding D for 1.0s moved 180u (560->740) at a measured 180 u/s over 20 moves, and another client saw the same final position. No server snap-backs while walking, at walls or on diagonals. Holding W stopped at y=43 against the top wall, and holding A stopped at x=458 against a wall, both with no snap-back. The canvas keeps updating while walking. PHONE: the joystick moved the player 223u in about 1.2s at a measured 177 u/s with no snap-back. No legend or hint shows on phone, the top bar and joystick are visible, and there is no horizontal overflow. BACKEND: test_pacing.py failed only on the old 120 expectations; I updated it to 180 (120u in 0.5s rejected, 60u accepted) and all 19 checks pass. bots.cjs solo bot match reached GAME_OVER at 166s with 12/12 tasks (GOVERNMENT_WINS), so bots move fine at the new speed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/e2e/t1-iter9-help-speed.cjs", "/app/backend/tests/test_pacing.py", "/app/test_reports/pytest/pacing_iter9.xml", "/app/e2e/bots.cjs"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Q/F rows for Deep State were checked in code only (controlRows(deep) adds them). The test page was given GOVERNMENT in every run, so they were not seen on screen.",
+    "useControlsHelp opens on H in any game state, including ROLE_ASSIGNMENT (over RoleReveal) and on top of an open task modal or map overlay. It can sit over the map overlay, and Esc then closes help first. This is harmless, but you could limit it to PLAYING.",
+    "The typing guard only covers INPUT and TEXTAREA. contentEditable and SELECT are not covered, which is fine for the current UI. useLocalMovement's keydown guard checks only INPUT, not TEXTAREA (this was already the case).",
+    "Note for testers: the local player's own position is not written back to the Redux store (it lives in a ref; the server does not echo moves to the sender). The store position stays at spawn, so measure speed from another client's PLAYER_MOVED events, not from the store."
+  ],
+  "updated_files": ["/app/backend/tests/test_pacing.py (MOVE_SPEED expectation 120->180; too-fast probe 80u->120u)", "/app/e2e/t1-iter9-help-speed.cjs (new)"],
+  "success_rate": {"backend": "100% (test_pacing 19/19 checks)", "frontend": "100% (39/39)"},
+  "test_credentials": "None needed",
+  "seed_data_creation": "None. Rooms are in memory and were created with TEST* names; the sockets disconnected.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run: node e2e/t1-iter9-help-speed.cjs <URL> (about 1.5 min). Use PLAYWRIGHT_CHROME_EXECUTABLE_PATH from env (/usr/local/bin/browser-use-chromium). A match needs 6 players (page + 5 sockets). To measure own movement, use an observer socket's PLAYER_MOVED, because the store does not hold the local player's live position. A snap-back is a PLAYER_MOVED for your own id on your own socket. Backend: cd /app/backend && /root/.venv/bin/python -m pytest tests/test_pacing.py -p no:xdist -s (about 2 min)."
+}
