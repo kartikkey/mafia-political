@@ -4,6 +4,8 @@
   flex-direction: column;
 
   &__top {
+    position: relative;
+    z-index: 45; // above the role reveal so Leave stays clickable
     display: flex;
     align-items: stretch;
     background: var(--c-primary-deep);

@@ -1,0 +1,53 @@
+{
+  "summary": "Iteration 13: tested the in-match 'Leave Game' feature in the backend (4 socket pytest scenarios over the public URL) and in the UI (Playwright: desktop 1920x800 with Government and Deep State pages, mobile 390x844, Meeting screen, host transfer, leave-triggered win, Results, Play again). Almost everything passes. There is one real frontend bug: pressing H while the leave confirm is open still opens the Controls help overlay behind the dialog, which then also blocks movement after Cancel. All backend behaviour matches the spec.",
+  "requested_items": {
+    "leave-game-btn visible in top bar, right of mute toggle, no overlap (desktop GOV+DEEP, mobile GOV)": "PASSED. Desktop box {x:1840,y:0,80x44}, mobile {x:310,y:0,80x32}. It does not overlap action-cluster, hud-tasks, hud-players, phone-top-bar or mute-toggle. Mobile was run with a Government page only; the top bar is the same for both roles",
+    "Confirm dialog: text, Cancel/Esc/backdrop close, centered": "PASSED",
+    "Game keys blocked while open": "PARTIAL. WASD movement, E and M are blocked. H is NOT blocked: controls-help-overlay opens behind the dialog (see ui_bugs)",
+    "Confirm Leave → '/', join.roomCode null, game.match null, sessionStorage netagiri.session removed, reload does not rejoin, no late MATCH_STATE": "PASSED (desktop non-host, desktop host, deep human, mobile)",
+    "Other human sees player-left-notice '<Name> left the game' for ~3.5s; players panel shows 'left'; match continues": "PASSED. The notice stayed up for about 3.6s",
+    "Host leaves mid-match → next connected human becomes host; after GAME_OVER Play again → lobby with new host + Start button": "PASSED (UI and backend). Players who left are removed from the lobby",
+    "Leaving triggers win: last Deep State human leaves with Gov remaining → GOVERNMENT_WINS on others' Results; 2 Gov leave → DEEP_STATE_WINS": "PASSED. GOVERNMENT_WINS was checked in the UI; DEEP_STATE_WINS was checked in the backend tests (and seen once in the UI flow)",
+    "Leave during VOTING when all remaining voted resolves the vote": "PASSED (backend). VOTE_RESULTS arrived 0.1s after the leave and not before",
+    "Leave button on Meeting screen": "PASSED. The dialog opens and Esc closes it. The player who left shows 'LEFT' on the vote card",
+    "Leave hidden at GAME_OVER (Results has results-leave-btn)": "PASSED",
+    "Disconnect keeps 30s grace (regression)": "PASSED (backend). The player shows reconnecting:true at once, and PLAYER_LEFT arrives after 30.1s. The UI reconnecting banner was not re-run this iteration"
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "LEAVE_ROOM during VOTING (match.resolve_votes)", "issue": "Votes already cast by a player who then leaves still count in the tally, and votes already cast against them also still count, so a player who has left can be 'ejected'. The UI already shows them as LEFT. Consider removing the leaver's own vote, and votes targeting them, from match.votes in leave_player or after_leave"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "LeaveGameButton.tsx + pages/Game/hooks/useControlsHelp.ts", "issue": "While the leave confirm is open, pressing H still toggles controls-help-overlay behind the dialog. After Cancel the help overlay stays open and WASD does nothing until it is closed. Root cause: both handlers are capture-phase keydown listeners on window. useControlsHelp registers first (when Game mounts) and so runs first, and the dialog's e.stopPropagation() cannot stop another listener on the same target. Fix: call e.stopImmediatePropagation() and make sure the dialog's listener runs first, or better, set a shared flag (e.g. document.body.dataset.modalOpen, as is done for taskOpen) that useControlsHelp, useGameHotkeys and movement check. Esc has the same leak: with help open, Esc closes both.", "selector": "[data-testid=leave-confirm], [data-testid=controls-help-overlay]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Game during role reveal", "issues": ["The Leave button is mounted but covered by the full-screen role-reveal for about 5s, so it cannot be clicked then (hit-test lands on .role-reveal). Acceptable, but either raise the top bar above the reveal or hide the button until PLAYING"]},
+      {"screen": "Game HUD players panel", "issues": ["A player who left is shown as a struck-through grey name with a tiny dim-red 'left' tag. Contrast is very low and the tag is hard to read"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_leave_game.py",
+    "/app/e2e/t1-iter13-leave.cjs",
+    "/app/test_reports/pytest/iter13_leave.xml"
+  ],
+  "action_items": [
+    "Fix the H (and Esc) key leak while the leave confirm is open: use a shared modal-open flag or stopImmediatePropagation with the correct listener order",
+    "Optional: drop the leaver's votes, and votes cast against them, when they leave during VOTING",
+    "Optional: raise the contrast of the 'left' tag in the HUD players panel; make the Leave button usable during role reveal, or hide it then"
+  ],
+  "critical_code_review_comments": [
+    "Server logic is sound. leave_player marks the player disconnected before host transfer (so the leaver is never picked), prefers a non-away human, and closes the room only when no connected humans remain. after_leave re-checks victory, then broadcasts, then resolves voting. IO.room excludes disconnected players, so the leaver gets no further MATCH_STATE or GAME_OVER (verified).",
+    "leaveRoom thunk is fire-and-forget (no ack): clearSession runs, then emit. That is fine, but if the socket is down at that moment the server only sees the later disconnect and starts a 30s grace instead of an immediate leave.",
+    "PLAYER_LEFT handler looks up the name in game.match.players. That works mid-match because the leaver stays in players with connected:false."
+  ],
+  "updated_files": ["/app/backend/tests/test_leave_game.py (new)", "/app/e2e/t1-iter13-leave.cjs (new)"],
+  "success_rate": {"backend": "100% (4/4 socket scenarios)", "frontend": "97% (73/75 checks across desk/host/mobile runs). The 2 desktop failures both come from the H-key leak; 1 lobby-host check failed only because of a test bug (nested lobby object), since fixed and confirmed by reading the logged state"},
+  "seed_data_creation": "None. Only temporary TEST_Lv*/TEST_Ld*/TEST_Lvote*/TEST_Lg*/TEST_Lh*/TEST_Lm* rooms, which close or empty when the sockets disconnect",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Playwright in node needs executablePath /pw-browsers/chromium_headless_shell-1248/chrome-headless-shell-linux-arm64/chrome-headless-shell (already set in t1-iter13-leave.cjs). Run: node e2e/t1-iter13-leave.cjs <URL> desk|host|mobile (about 1 min each). Backend: /root/.venv/bin/python -m pytest tests/test_leave_game.py -p no:xdist -s (about 105s). Do not edit /app/backend files while socket tests run (uvicorn reload wipes rooms). Wait for [data-testid=role-reveal] to disappear before testing game keys. To retest the bug: open leave confirm, press H, then check that controls-help-overlay is not visible."
+}

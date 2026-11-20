@@ -110,8 +110,8 @@
   &__roster {
     list-style: none; margin: 0; padding: 0; font-size: 18px;
     li { display: flex; align-items: center; gap: 6px; }
-    li.is-out { opacity: 0.55; text-decoration: line-through; }
-    small { margin-left: auto; font-family: var(--f-heading); font-size: 7px; color: #ff8f84; text-decoration: none; }
+    li.is-out { opacity: 0.85; color: #b9c4b0; text-decoration: line-through; }
+    small { margin-left: auto; font-family: var(--f-heading); font-size: 7px; color: #fff; background: #7a2a24; border: 1px solid #000; padding: 2px 3px; text-decoration: none; }
   }
 
   kbd {

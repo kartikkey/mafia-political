@@ -11,13 +11,17 @@ export default function LeaveGameButton() {
 
   useEffect(() => {
     if (!open) return
+    document.body.dataset.modalOpen = '1'
     // Capture phase: game keys (movement, E, M, H…) never reach the game while the popup is up.
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
       e.stopPropagation()
     }
     window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      document.body.dataset.modalOpen = ''
+    }
   }, [open])
 
   return (

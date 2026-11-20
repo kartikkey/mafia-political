@@ -561,6 +561,10 @@ class Match:
         if p:
             p.connected = False
             p.open_task = None
+            # A leaver neither votes nor can be voted out.
+            self.votes.pop(pid, None)
+            for voter in [v for v, c in self.votes.items() if c == pid]:
+                del self.votes[voter]
 
     def set_state(self, state: str, duration_ms=None):
         if self._timer:

@@ -11,6 +11,7 @@ export function useControlsHelp() {
   useEffect(() => {
     // Capture phase on window runs before every other game key listener, so it can block them.
     const onKey = (e: KeyboardEvent) => {
+      if (document.body.dataset.modalOpen) return // leave-confirm popup owns the keyboard
       const tag = (e.target as HTMLElement)?.tagName
       const typing = tag === 'INPUT' || tag === 'TEXTAREA'
       if ((typing || document.body.dataset.taskOpen) && !openRef.current) return
