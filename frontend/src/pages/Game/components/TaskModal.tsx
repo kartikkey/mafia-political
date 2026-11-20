@@ -29,7 +29,11 @@ export default function TaskModal(_: { tasks: TaskInstance[] }) {
     document.body.dataset.taskOpen = activeTaskId ? '1' : ''
     return () => void (document.body.dataset.taskOpen = '')
   }, [activeTaskId])
-  useEffect(() => setTimedOut(false), [activeTaskId])
+  useEffect(() => {
+    if (!timedOut) return
+    const id = setTimeout(() => setTimedOut(false), 2500)
+    return () => clearTimeout(id)
+  }, [timedOut, activeToken])
   if (!activeTaskId || !activePuzzle || !activeToken) return null
 
   const submit = (payload: unknown) => dispatch(completeTask({ taskId: activeTaskId, token: activeToken, payload }))

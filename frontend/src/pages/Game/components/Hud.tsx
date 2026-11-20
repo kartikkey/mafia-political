@@ -65,12 +65,12 @@ export default function Hud({ role, leakedIds, tasks, completed, total, players,
         <div className="hud__tabs" role="tablist">
           <button role="tab" aria-selected={tab === 'gov'} className={tab === 'gov' ? 'is-active' : ''} onClick={() => setTab('gov')} data-testid="hud-tab-gov">Government</button>
           <button role="tab" aria-selected={tab === 'ops'} className={`is-ops ${tab === 'ops' ? 'is-active' : ''}`} onClick={() => setTab('ops')} data-testid="hud-tab-ops">
-            <Skull size={12} aria-hidden /> Sabotage Ops
+            <Skull size={12} aria-hidden /> Ops
           </button>
         </div>
       )}
       <button className="hud__toggle" onClick={() => setOpen(!open)} aria-expanded={open} data-testid="hud-tasks-toggle">
-        <Chevron size={14} aria-hidden /> {showOps ? 'Sabotage Operations' : 'Government tasks'} — {open ? 'hide' : 'show'}
+        <Chevron size={14} aria-hidden /> {showOps ? 'Sabotage tasks' : 'Tasks'} — {open ? 'hide' : 'show'}
       </button>
       {open && !showOps && (
         <ul className="hud__list" data-testid="gov-task-list">
@@ -81,7 +81,7 @@ export default function Hud({ role, leakedIds, tasks, completed, total, players,
       )}
       {open && showOps && (
         <section className="hud__ops" data-testid="deep-task-list">
-          <h3 className="hud__ops-head">Sabotage Operations</h3>
+          <p className="hud__ops-head">SABOTAGE OPERATIONS</p>
           <p className="hud__hint">Private — only you see these. They never count as progress.</p>
           <ul className="hud__list">
             {deepTasks.map((t) => (

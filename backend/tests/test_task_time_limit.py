@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 sys.path.insert(0, "/app/backend")
 from test_netagiri_socket import C, wait_for, run  # noqa: E402
 from game import shared as S  # noqa: E402
+from game import puzzles as P  # noqa: E402
 
 
 def test_task_time_limit():
@@ -22,7 +23,7 @@ def test_task_time_limit():
         for x in cl:
             await x.connect()
         try:
-            check("constants", (S.TASK_TIME_LIMIT_MS, S.TASK_TIME_GRACE_MS) == (15000, 1500))
+            check("constants", (P.TIMING["RESTORE_POWER"][1], S.TASK_TIME_GRACE_MS) == (15000, 3000))
             r = await cl[0].call("CREATE_ROOM", {"name": cl[0].name, "avatar": 0})
             code = r["data"]["roomCode"]
             cl[0].pid = r["data"]["playerId"]
@@ -38,30 +39,33 @@ def test_task_time_limit():
                 x.pos = dict(me["position"])
             gov = [x for x in cl if x.faction == "GOVERNMENT"]
             g = gov[0]
-            st = next(t for t in g.state["tasks"] if t["taskId"] == "ls-register")
+            st = next(t for t in g.state["tasks"] if t["taskId"] == "G5")
             await g.walk(st["position"])
 
-            # Expired: open, wait > 16.5s, correct answer -> rejected
-            r = await g.call("TASK_OPENED", {"taskId": "ls-register"}, wait=0)
+            # Expired: open, wait > 18s (15s + 3s grace), correct answer -> rejected
+            r = await g.call("TASK_OPENED", {"taskId": "G5"}, wait=0)
             check("open ok", r["ok"], r)
-            seq = r["data"]["puzzle"]["sequence"]
-            await asyncio.sleep(17.2)
-            r = await g.call("TASK_COMPLETED", {"taskId": "ls-register", "payload": seq}, wait=0)
-            check("late completion rejected", r == {"ok": False, "reason": "Time's up — open the task again"}, r)
-            r2 = await g.call("TASK_COMPLETED", {"taskId": "ls-register", "payload": seq}, wait=0.25)
+            pz = r["data"]["puzzle"]
+            seq = {x["id"]: next(t["id"] for t in pz["targets"] if t["label"] == x["label"]) for x in pz["sources"]}
+            tok = r["data"]["token"]
+            await asyncio.sleep(18.4)
+            r = await g.call("TASK_COMPLETED", {"taskId": "G5", "token": tok, "payload": seq}, wait=0)
+            check("late completion rejected", r == {"ok": False, "reason": "Time's up — Try again"}, r)
+            r2 = await g.call("TASK_COMPLETED", {"taskId": "G5", "token": tok, "payload": seq}, wait=0.25)
             check("open task cleared after timeout", r2.get("ok") is False and r2.get("reason") == "Open the task first", r2)
             check("no progress after timeout", not cl[5].got("TASK_PROGRESS"), cl[5].got("TASK_PROGRESS"))
 
             # Within limit (~14s, inside 15s) -> accepted
-            r = await g.call("TASK_OPENED", {"taskId": "ls-register"}, wait=0.3)
+            r = await g.call("TASK_OPENED", {"taskId": "G5"}, wait=0.3)
             check("reopen ok", r["ok"], r)
-            seq = r["data"]["puzzle"]["sequence"]
+            pz = r["data"]["puzzle"]
+            seq = {x["id"]: next(t["id"] for t in pz["targets"] if t["label"] == x["label"]) for x in pz["sources"]}
             await asyncio.sleep(14.0)
-            r = await g.call("TASK_COMPLETED", {"taskId": "ls-register", "payload": seq}, wait=0)
-            check("completion within 15s accepted", r == {"ok": True, "data": None}, r)
+            r = await g.call("TASK_COMPLETED", {"taskId": "G5", "token": r["data"]["token"], "payload": seq}, wait=0)
+            check("completion within 15s accepted", r.get("ok") and r["data"]["kind"] == "GOV" and r["data"]["completedCount"] == 1, r)
             await wait_for(lambda: cl[5].got("TASK_PROGRESS"), 3)
             tp = cl[5].got("TASK_PROGRESS")
-            check("TASK_PROGRESS broadcast", tp and tp[-1]["taskId"] == "ls-register", tp)
+            check("TASK_PROGRESS broadcast", tp and tp[-1]["taskId"] == "G5", tp)
         finally:
             for x in cl:
                 try:

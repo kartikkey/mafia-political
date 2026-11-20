@@ -1,0 +1,69 @@
+{
+  "summary": "Iteration 12: tested the task-system rework (6 Government tasks with frequency, 6 private Deep State tasks, 6 mini-games, APPROVE_BILL removed) in the backend (pure unit tests plus a full 6-socket match over the public URL) and in the UI (desktop 1920x800, host page plus 5 socket clients, Government and Deep State runs). Every requested item PASSED. No backend or frontend source bugs block the feature. There are minor UX and code-quality notes only. test_full_match_flow and test_task_time_limit were rewritten for the new task model, and all regression tests pass.",
+  "requested_items": {
+    "Protocol (TASK_OPENED ack, D title, TASK_COMPLETED ack kinds, TASK_PROGRESS room-only on GOV, DEEP_STATE_TASKS on start/own completion/rejoin, MATCH_STATE tasks+units)": "PASSED",
+    "Validation rules (wrong token, single-use token, too fast, Time's up after duration+3s, Incorrect keeps token, Task unavailable when full, Too far away, last-unit race exactly one ok, reopen gives a different puzzle)": "PASSED. Race output: one ack {ok:true, kind:GOV, G3 3/3}, the other {ok:false, reason:'Match is over'} because the winning unit ended the match",
+    "Validators via puzzles.py (Jumla/Mic decoy subtract min 0, dup/unknown/unspawned/score<target rejected; Alliance solutions + obstacle/revisit/jump/missing-symbol rejected; exact mapping for Manifesto/FileSort/RestorePower)": "PASSED (25 unit tests)",
+    "Seed parity seeded.ts spawnSchedule vs backend schedule": "PASSED. seeded.ts transpiled with tsc and run with node for seeds 1, 7, 42, 12345, 987654321 and 2147483646. JUMLA and MIC output is identical",
+    "Deep State privacy (no completedUnits change, no TASK_PROGRESS/NEWS, only own DEEP_STATE_TASKS, independent teammate counts, Government clients never see D labels/ids/DEEP_STATE_TASKS, Deep sees Gov list)": "PASSED. All events received by the 4 Government sockets over a full match were scanned",
+    "Victory only at 15/15; total 0 never GOVERNMENT_WINS": "PASSED",
+    "Meeting / death / leave clear open attempts, counts persist after meeting": "PASSED for meeting and death. Disconnect clears it in code (mark_disconnected) but was not tested on its own",
+    "Rate limit Slow down": "PASSED",
+    "APPROVE_BILL removed from backend, frontend/src, e2e": "PASSED after this iteration's test rewrite (test_netagiri_socket.py was the only file still using it). It is still mentioned in non-code docs: /app/CLAUDE.md, /app/docs/specs/gameplay-spec.txt, /app/docs/PROJECT_PLAN.md",
+    "UI HUD (task-item-G1..G6 circles=frequency, filled=count, Done + strike-through, aria-label, task-progress-text n/15, updates from other clients' TASK_PROGRESS; Deep hud-tab-ops deep-task-item-D1..D6; prompt shows D label)": "PASSED",
+    "UI mini-games (modal title, per-game timer 20/30/15/20/15/15, close, Jumla basket arrows+mouse + score, Mic items + score, Alliance cells/undo/clear + click path auto-submit, Manifesto stamp→box + wrong mapping resets, FILE_SORT, RESTORE_POWER, Done n/f feedback, timeout message + fresh token, M/Z/H/W ignored while open)": "PASSED. Alliance was tested by clicking cells; dragging was not run",
+    "Regression: e2e/bots.cjs solo match reaches GAME_OVER; meeting/voting/lobby": "PASSED. bots.cjs reached GAME_OVER (DEEP_STATE_WINS) at 127s. test_lobby_flow, test_full_match_flow (meeting, voting, chat, power cut, leak, kill, results, return to lobby) and test_task_time_limit pass"
+  },
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "TASK_COMPLETED (power-panel)", "issue": "REPAIR/FAKE acks return only {kind[, restored]}, without taskId/completedCount/frequency. The spec lists those fields for every ack kind. The UI falls back to the text 'Task complete'"},
+      {"endpoint": "EMERGENCY_MEETING", "issue": "match.call_emergency has no range check against EMERGENCY_BUTTON, so a meeting can be called from anywhere on the map. Check whether this is intended"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "FallingGames.tsx JumlaCatcher/MicSambhalo", "issue": "sent.current is never reset when the server rejects the submission (the error prop is unused), so after any rejection (for example 'Slow down') the game is stuck until it times out. AllianceJodo and ManifestoStamp do reset on error", "selector": "[data-testid=jumla-game],[data-testid=mic-game]", "priority": "LOW"},
+      {"component": "TaskModal.tsx", "issue": "The timedOut flag only resets when activeTaskId changes, so 'Time's up — Try again' stays on screen for the whole fresh attempt", "selector": "[data-testid=task-timeout]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "HUD task list", "issues": ["Rows marked Done (struck-through label plus the 'Done' tag) are grey on a dark panel and have very low contrast", "The filled-circle check mark is tiny (about 10px circles), so filled and empty circles are hard to tell apart at a glance"]},
+      {"screen": "HUD Deep State tabs", "issues": ["The 'Sabotage Ops' tab and the 'Sabotage Operations — hide' toggle wrap onto two lines in the 200px panel, and the 'Sabotage Operations' heading is repeated (toggle plus h3)"]},
+      {"screen": "Action feedback toast", "issues": ["The 'Done 2/2' toast near the action cluster is small and faint"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_task_rules_unit.py",
+    "/app/backend/tests/test_task_system_socket.py",
+    "/app/backend/tests/test_netagiri_socket.py",
+    "/app/backend/tests/test_task_time_limit.py",
+    "/app/e2e/t1-iter12-tasks.cjs",
+    "/app/test_reports/pytest/iter12_unit.xml",
+    "/app/test_reports/pytest/iter12_socket.xml"
+  ],
+  "action_items": [
+    "Optional: reset sent.current in JumlaCatcher/MicSambhalo when taskError changes (as AllianceJodo does)",
+    "Optional: clear timedOut in TaskModal when activeToken changes, or after a few seconds",
+    "Optional: make REPAIR/FAKE acks include taskId/completedCount/frequency, or document that they don't",
+    "Optional: raise the contrast of Done rows and filled circles in the HUD; stop the Deep State tab label wrapping",
+    "Optional: remove stale APPROVE_BILL mentions from CLAUDE.md and docs; e2e/bots.cjs still logs the old match.completedTasks/totalTasks fields (it prints 'undefined')"
+  ],
+  "critical_code_review_comments": [
+    "The backend task model is clean: frequency has a single source (GOV_TASKS), validate_task_config runs at import, the token is compared with compare_digest and consumed on success, and the answer never reaches the client. Note that FILE_SORT and MANIFESTO_STAMP answers can be worked out from the visible titles and hints, which is intended for a puzzle.",
+    "MATCH_STATE is not re-broadcast on each completion. Clients must apply TASK_PROGRESS, which the reducer does correctly.",
+    "bots.py: a Deep State bot skips a station once the Government task there is COMPLETE (goal['status'] check at line 124), even if its own D count is below frequency. Minor behaviour difference."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_netagiri_socket.py (task section moved to G5/G3 and the new protocol; APPROVE_BILL/ls-* removed; power-panel token)",
+    "/app/backend/tests/test_task_time_limit.py (G5 RESTORE_POWER, token, 15s + 3s grace, new message)",
+    "/app/backend/tests/test_task_rules_unit.py (new)",
+    "/app/backend/tests/test_task_system_socket.py (new)",
+    "/app/e2e/t1-iter12-tasks.cjs (new)"
+  ],
+  "success_rate": {"backend": "100% (25/25 unit, 6/6 socket incl. regression)", "frontend": "100% (gov 39/40 with the one failure a wrong expected value in the test, since fixed to 7/15; deep 14/14)"},
+  "seed_data_creation": "None. Only temporary TEST_* rooms and socket players, which are gone after disconnect",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "IMPORTANT: editing any file under /app/backend (tests included) makes uvicorn reload and wipes live rooms, so never edit tests while socket tests run. Socket tests: /root/.venv/bin/python -m pytest tests/test_task_system_socket.py tests/test_netagiri_socket.py tests/test_task_time_limit.py -p no:xdist -s (about 5.5 min). test_task_system_socket solves every game from client-visible data via solve(). UI: node e2e/t1-iter12-tasks.cjs <URL> gov|deep (gov about 4 min, deep about 1 min). Mic items must be clicked with mouse.click at bounding-box coordinates because the falling items are never 'stable'. bots: node e2e/bots.cjs <URL>."
+}

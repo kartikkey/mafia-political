@@ -32,7 +32,7 @@ const yOf = (it: SpawnItem, t: number, fallMs: number) => ((t - it.tMs) / fallMs
 const scoreOf = (ids: string[], items: Map<string, SpawnItem>) => ids.reduce((s, id) => (items.get(id)?.good ? s + 1 : Math.max(0, s - 1)), 0)
 
 /** Spec: catch the real promises in the basket, dodge the jumlas. Mouse X or ←/→ / A/D. */
-export function JumlaCatcher({ puzzle, busy, onSubmit }: Props<JumlaCatcherPuzzle>) {
+export function JumlaCatcher({ puzzle, error, busy, onSubmit }: Props<JumlaCatcherPuzzle>) {
   const items = useRef(spawnSchedule(puzzle.seed, JUMLA_CONFIG)).current
   const byId = useRef(new Map(items.map((i) => [i.id, i]))).current
   const t = useElapsed()
@@ -41,6 +41,10 @@ export function JumlaCatcher({ puzzle, busy, onSubmit }: Props<JumlaCatcherPuzzl
   const [flash, setFlash] = useState(0)
   const keys = useRef(new Set<string>())
   const sent = useRef(false)
+  // A rejected submission (e.g. 'Slow down') lets the player submit again.
+  useEffect(() => {
+    if (error) sent.current = false
+  }, [error])
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(e.code) && (keys.current.add(e.code), e.preventDefault())
@@ -92,12 +96,16 @@ export function JumlaCatcher({ puzzle, busy, onSubmit }: Props<JumlaCatcherPuzzl
 }
 
 /** Spec: tap the falling mics, not the chappals or tomatoes. Gentle fall speed. */
-export function MicSambhalo({ puzzle, busy, onSubmit }: Props<MicSambhaloPuzzle>) {
+export function MicSambhalo({ puzzle, error, busy, onSubmit }: Props<MicSambhaloPuzzle>) {
   const items = useRef(spawnSchedule(puzzle.seed, MIC_CONFIG)).current
   const byId = useRef(new Map(items.map((i) => [i.id, i]))).current
   const t = useElapsed()
   const [tapped, setTapped] = useState<string[]>([])
   const sent = useRef(false)
+  // A rejected submission (e.g. 'Slow down') lets the player submit again.
+  useEffect(() => {
+    if (error) sent.current = false
+  }, [error])
 
   const tap = (it: SpawnItem) => {
     if (tapped.includes(it.id) || sent.current) return

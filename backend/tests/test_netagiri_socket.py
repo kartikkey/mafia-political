@@ -208,7 +208,7 @@ def test_full_match_flow():
             check("deep teammates", all(d.team == [o.pid for o in deep if o is not d] for d in deep))
             check("gov no teammates", all(g.team == [] for g in gov))
             gs = cl[1].got("GAME_STARTED")
-            check("GAME_STARTED ROLE_ASSIGNMENT", gs and gs[0]["state"] == "ROLE_ASSIGNMENT" and gs[0]["totalTasks"] == 12, gs and gs[0]["state"])
+            check("GAME_STARTED ROLE_ASSIGNMENT", gs and gs[0]["state"] == "ROLE_ASSIGNMENT" and gs[0]["totalUnits"] == 15, gs and gs[0]["state"])
             check("no faction leak in view", gs and all("revealedFaction" not in p for p in gs[0]["players"]))
             await wait_for(lambda: all(x.state and x.state["state"] == "PLAYING" for x in cl), 9)
             check("PLAYING after ~6s", all(x.state["state"] == "PLAYING" for x in cl), round(time.time() - t_start, 1))
@@ -238,59 +238,56 @@ def test_full_match_flow():
             g0.pos = {"x": start["x"] + 4, "y": start["y"]}
             await g0.walk(start)
 
-            # Gov task at ls-register (APPROVE_BILL)
+            # Gov task at G5 (RESTORE_POWER, frequency 3)
+            from game import puzzles as P
             st = {t["taskId"]: t for t in g0.state["tasks"]}
-            far = await g0.call("TASK_OPENED", {"taskId": "ls-register"})
+            far = await g0.call("TASK_OPENED", {"taskId": "G5"})
             check("task too far", far == {"ok": False, "reason": "Too far away"}, far)
-            await g0.walk(st["ls-register"]["position"])
+            await g0.walk(st["G5"]["position"])
             t0 = time.time()
-            r = await g0.call("TASK_OPENED", {"taskId": "ls-register"})
-            pz = r.get("data", {}).get("puzzle", {})
-            check("APPROVE_BILL puzzle", r["ok"] and pz.get("type") == "APPROVE_BILL" and len(pz["sequence"]) == 3 and pz["showMs"] == 2500, r)
+            r = await g0.call("TASK_OPENED", {"taskId": "G5"})
+            d = r.get("data") or {}
+            pz = d.get("puzzle", {})
+            check("RESTORE_POWER puzzle + token", r["ok"] and pz.get("type") == "RESTORE_POWER" and len(pz["sources"]) == 3 and d.get("token") and d.get("title") == "Restore Power", r)
             await asyncio.sleep(0.3)
             pi = [m for m in cl[0 if cl[0] is not g0 else 1].got("PLAYER_INTERACTING", t0)]
-            check("PLAYER_INTERACTING start", pi and pi[0] == {"playerId": g0.pid, "taskId": "ls-register"}, pi)
-            bad = await g0.call("TASK_COMPLETED", {"taskId": "ls-register", "payload": ["FLAG", "FLAG", "FLAG", "FLAG"]})
+            check("PLAYER_INTERACTING start", pi and pi[0] == {"playerId": g0.pid, "taskId": "G5"}, pi)
+            await asyncio.sleep(1.0)
+            bad = await g0.call("TASK_COMPLETED", {"taskId": "G5", "token": d["token"], "payload": {s["id"]: "t-x" for s in pz["sources"]}})
             check("wrong answer rejected", bad == {"ok": False, "reason": "Incorrect — try again"}, bad)
-            r = await g0.call("TASK_COMPLETED", {"taskId": "ls-register", "payload": pz["sequence"]})
-            check("correct answer ok", r == {"ok": True, "data": None}, r)
+            ans = {s["id"]: next(t["id"] for t in pz["targets"] if t["label"] == s["label"]) for s in pz["sources"]}
+            r = await g0.call("TASK_COMPLETED", {"taskId": "G5", "token": d["token"], "payload": ans})
+            check("correct answer ok", r.get("ok") and r["data"]["kind"] == "GOV" and r["data"]["completedCount"] == 1 and r["data"]["frequency"] == 3, r)
             await asyncio.sleep(0.5)
             tp = cl[5].got("TASK_PROGRESS")
-            check("TASK_PROGRESS broadcast", tp and tp[-1] == {"taskId": "ls-register", "completedTasks": 1, "totalTasks": 12}, tp)
-            again = await g0.call("TASK_OPENED", {"taskId": "ls-register"})
-            check("complete task cannot reopen", again.get("reason") == "Task already complete", again)
+            check("TASK_PROGRESS broadcast", tp and tp[-1] == {"taskId": "G5", "completedCount": 1, "frequency": 3, "completedUnits": 1, "totalUnits": 15}, tp)
 
-            # Deep A: fake task at ls-motion (FILE_SORT), then DOCUMENT_LEAK
+            # Deep A: private D3 at G3 (FILE_SORT), then DOCUMENT_LEAK on G3
             dA, dB = deep
-            await dA.walk(st["ls-motion"]["position"])
-            r = await dA.call("TASK_OPENED", {"taskId": "ls-motion"})
-            pz = r["data"]["puzzle"]
-            check("FILE_SORT puzzle", pz["type"] == "FILE_SORT" and len(pz["docs"]) == 3 and len(pz["folders"]) == 3, pz)
-            # FILE_SORT answer unknown to client: brute-force permutations of folders over docs
-            import itertools
-            ok_done = False
-            for perm in itertools.permutations([f["id"] for f in pz["folders"]]):
-                ans = {d["id"]: f for d, f in zip(pz["docs"], perm)}
-                rr = await dA.call("TASK_COMPLETED", {"taskId": "ls-motion", "payload": ans})
-                if rr["ok"]:
-                    ok_done = True
-                    break
+            await dA.walk(st["G3"]["position"])
+            r = await dA.call("TASK_OPENED", {"taskId": "G3"})
+            d = r["data"]
+            pz = d["puzzle"]
+            check("FILE_SORT puzzle, D label title", pz["type"] == "FILE_SORT" and len(pz["docs"]) == 3 and len(pz["folders"]) == 3 and d["title"] == "Misfile the Documents", d.get("title"))
+            await asyncio.sleep(1.1)
+            ans = {doc["id"]: next(f for f, titles in P.DOC_POOL.items() if doc["title"] in titles) for doc in pz["docs"]}
+            rr = await dA.call("TASK_COMPLETED", {"taskId": "G3", "token": d["token"], "payload": ans})
             await asyncio.sleep(0.5)
-            check("deep fake task accepted but no progress", ok_done and len(cl[5].got("TASK_PROGRESS")) == 1)
-            check("ls-motion still AVAILABLE", next(t for t in cl[5].state["tasks"] if t["taskId"] == "ls-motion")["status"] == "AVAILABLE")
+            check("deep task accepted but no progress", rr.get("ok") and rr["data"]["kind"] == "DEEP" and rr["data"]["taskId"] == "D3" and len(cl[5].got("TASK_PROGRESS")) == 1, rr)
+            check("G3 still AVAILABLE", next(t for t in cl[5].state["tasks"] if t["taskId"] == "G3")["status"] == "AVAILABLE")
             r = await gov[1].call("SABOTAGE_REQUEST", {"type": "POWER_CUT"})
             check("gov cannot sabotage", r.get("reason") == "Not allowed", r)
             t_leak = time.time()
-            r = await dA.call("SABOTAGE_REQUEST", {"type": "DOCUMENT_LEAK", "targetTaskId": "ls-motion"})
+            r = await dA.call("SABOTAGE_REQUEST", {"type": "DOCUMENT_LEAK", "targetTaskId": "G3"})
             check("DOCUMENT_LEAK ok", r["ok"], r)
             await asyncio.sleep(0.5)
             sab = cl[5].state["sabotage"]
-            check("leak disabled task", sab["disabledTaskIds"] == ["ls-motion"] and sab["leakEndsAt"], sab)
+            check("leak disabled task", sab["disabledTaskIds"] == ["G3"] and sab["leakEndsAt"], sab)
             r = await dB.call("SABOTAGE_REQUEST", {"type": "POWER_CUT"})
             check("2nd sabotage rejected (far/active)", not r["ok"], r)
             news = [n["key"] for n in cl[5].got("NEWS")]
             check("NEWS DOCUMENT_LEAK", "DOCUMENT_LEAK" in news, news)
-            r = await dA.call("TASK_OPENED", {"taskId": "ls-motion"})
+            r = await dA.call("TASK_OPENED", {"taskId": "G3"})
             check("leaked station offline", (r.get("reason") or "").startswith("Documents leaked — back in"), r)
 
             # Kill: deep A -> victim gov[3] (stationary at spawn)
@@ -343,11 +340,11 @@ def test_full_match_flow():
             check("meeting payload", m.get("reason") == "BODY" and m.get("callerId") == rep.pid and m.get("bodyId") == body["bodyId"], {k: m.get(k) for k in ("reason", "callerId", "bodyId")})
             rp = m.get("replay") or {}
             check("replay frames", rp.get("radius") == 224 and rp.get("frameMs") == 200 and rp.get("bodyPlayerId") == victim.pid and len(rp.get("frames", [])) > 10, len(rp.get("frames", [])))
-            check("leak clue in meeting", (m.get("clue") or {}).get("taskId") == "ls-motion" and m["clue"].get("stationLabel") == "File the Motion", m.get("clue"))
+            check("leak clue in meeting", (m.get("clue") or {}).get("taskId") == "G3" and m["clue"].get("stationLabel") == "Organize Files", m.get("clue"))
             await asyncio.sleep(0.3)
             check("state MEETING_TRANSITION", cl[0].state["state"] == "MEETING_TRANSITION", cl[0].state["state"])
             check("sabotage cleared at meeting", cl[0].state["sabotage"]["disabledTaskIds"] == [])
-            r = await gov[0].call("TASK_OPENED", {"taskId": "ls-register"})
+            r = await gov[0].call("TASK_OPENED", {"taskId": "G5"})
             check("actions frozen in meeting", r.get("reason") == "Meeting in progress", r)
             await wait_for(lambda: cl[0].state["state"] == "DISCUSSION", 5)
             check("DISCUSSION", cl[0].state["state"] == "DISCUSSION")
@@ -408,7 +405,8 @@ def test_full_match_flow():
             if pz:
                 ans = {s["id"]: next(t["id"] for t in pz["targets"] if t["label"] == s["label"]) for s in pz["sources"]}
                 t1 = time.time()
-                r = await fixer.call("TASK_COMPLETED", {"taskId": "power-panel", "payload": ans})
+                await asyncio.sleep(1.0)
+                r = await fixer.call("TASK_COMPLETED", {"taskId": "power-panel", "token": r["data"]["token"], "payload": ans})
                 check("power repaired", r["ok"], r)
                 await asyncio.sleep(0.5)
                 check("power ON + NEWS", cl[0].state["sabotage"]["powerStatus"] == "ON" and "POWER_RESTORED" in [n["key"] for n in cl[0].got("NEWS", t1)])
@@ -434,7 +432,7 @@ def test_full_match_flow():
                 stats = {s["playerId"]: s for s in go_[0]["stats"]}
                 check("stats 6 players", len(stats) == 6)
                 check("stats dB eliminations 2", stats[dB.pid]["eliminations"] == 2, stats[dB.pid])
-                check("stats dA 1 elim/1 fake, ejected", stats[dA.pid]["eliminations"] == 1 and stats[dA.pid]["fakeTasks"] == 1 and stats[dA.pid]["ejected"] is True, stats[dA.pid])
+                check("stats dA 1 elim/1 deep task, ejected", stats[dA.pid]["eliminations"] == 1 and stats[dA.pid]["sabotageTasksCompleted"] == 1 and stats[dA.pid]["ejected"] is True, stats[dA.pid])
                 check("stats g0 task+repair", stats[g0.pid]["tasksCompleted"] == 1 and stats[g0.pid]["powerRepairs"] == 1, stats[g0.pid])
                 check("stats reporter", stats[rep.pid]["reports"] == 1 and stats[rep.pid]["votesOnAgents"] == 1, stats[rep.pid])
             check("GAME_OVER state reveals all", cl[0].state["state"] == "GAME_OVER" and all(p.get("revealedFaction") for p in cl[0].state["players"]))

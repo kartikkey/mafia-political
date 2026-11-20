@@ -167,9 +167,10 @@
     width: max-content;
     max-width: min(320px, 70vw);
     text-align: right;
-    font-size: 16px;
+    font-size: 20px;
     line-height: 1.1;
-    background: rgba(17, 28, 40, 0.92);
+    background: rgba(17, 28, 40, 0.96);
+    box-shadow: 3px 3px 0 #000;
     border: 2px solid var(--c-accent);
     color: var(--c-accent);
     padding: 3px var(--s-2);
@@ -488,19 +489,20 @@
   gap: 4px 6px;
   margin: 2px 0;
   &__label { flex: 1 1 auto; min-width: 0; }
-  &__done { font-family: var(--f-heading); font-size: 7px; color: var(--c-green); }
-  &.is-done .task-row__label { color: var(--c-ink-muted); text-decoration: line-through; }
+  &__done { font-family: var(--f-heading); font-size: 7px; padding: 2px 3px; color: #0b1219; background: var(--c-green); border: 1px solid #000; }
+  &.is-done .task-row__label { color: #b9c4b0; text-decoration: line-through; text-decoration-thickness: 2px; }
 }
 .task-circles { display: inline-flex; gap: 3px; }
 .task-circle {
   display: inline-grid;
   place-items: center;
-  width: 14px;
-  height: 14px;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
   border: 2px solid var(--c-beige);
   background: transparent;
-  font-size: 10px;
+  font-size: 12px;
+  font-weight: bold;
   line-height: 1;
   color: var(--c-primary-deep);
   &.is-filled { background: var(--c-green); border-color: #000; color: #fff; }
