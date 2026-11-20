@@ -157,6 +157,7 @@ body {
   .roster__remove { width: 44px; height: 44px; }
   .news-ticker { min-height: 32px; }
   .game-layout__reconnecting { font-size: 12px; padding: 4px 8px; }
+  .game-layout__notice { bottom: calc(250px + env(safe-area-inset-bottom)); max-width: calc(100% - 24px); white-space: normal; text-align: center; font-size: 16px; }
 
   // Game
   .game__prompt { bottom: 200px; font-size: 16px; padding: 4px var(--s-2); white-space: normal; text-align: center; width: max-content; max-width: calc(100% - 24px); }

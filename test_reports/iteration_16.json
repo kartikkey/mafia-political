@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration 16: full re-check of the Leave Game feature plus the latest cosmetic fixes (bottom-center player-left-notice, VOTED badge hidden on LEFT cards). Backend: 7/7 socket tests passed (leave_game, leave_votes, leave_votes_skip, including the disconnect grace window). Frontend over the public URL: iter13 desk (40/41; the 1 failure is a known measurement artifact that iter14 replaced), iter13 host 20/20, iter13 mobile 15/15, iter14 30/30, new iter16 recheck desk 1920x800 26/26 plus an earlier desk run whose game-screen notice checks passed, iter16 mobile 390x844 31/33, and the new disconnect regression script 8/8. The only failures: on mobile the bottom-center notice partly overlaps the joystick and the meeting radial button on the Game screen, and the 'Debate' chat-drawer button on the Meeting screen. These are cosmetic only. The notice has pointer-events:none, so touches still go through.",
+  "requested_items": {
+    "Leave button desktop 1920x800 + mobile 390x844, no overlap, clickable during role reveal": "PASSED. Button is at the far right of the top bar (desktop 1840,0 80x44; mobile 310,0 80x32). It does not overlap action-cluster, hud-tasks, hud-players, phone-top-bar or the mute toggle. During role-reveal, elementFromPoint at the button centre returns the button, a click without force opens the confirm, and Cancel closes it.",
+    "Confirm dialog Cancel/Esc/backdrop; WASD/E/M/H blocked; movement after Cancel": "PASSED (iter13 desk + iter14 30/30). Movement after Cancel was confirmed through PLAYER_MOVED events seen by the other player's socket.",
+    "Confirm Leave -> Join, store cleared, sessionStorage removed, reload doesn't rejoin": "PASSED on desktop, mobile, host and Deep State leavers.",
+    "player-left-notice bottom-center, no overlap with meeting header/timer or action cluster": "PASSED on desktop: the notice is at y=745 of 800, centred, and clear of meeting-timer (y=66), the header, vote-bar, leave button, action-cluster, hud-tasks and hud-players. Mobile: clear of the meeting header/timer (y=113) and the action-cluster box, but it overlaps the joystick, the radial MEETING button and the chat-drawer 'Debate' button (see design_issues).",
+    "Host leaves -> other human becomes host": "PASSED (iter13 host). Play again goes to the lobby with the new host.",
+    "Only Deep State human leaves -> GOVERNMENT_WINS": "PASSED in both UI and backend. The Leave button is hidden at GAME_OVER and the reveal table marks the leaver 'Left'.",
+    "VOTING: A votes B, B leaves -> SKIP, B's vote removed, immediate resolve, no VOTED badge, shows LEFT": "PASSED on desktop and mobile. Before B left, A saw vote-card-voted-B. After B left, the match stays in VOTING, vote-card-voted-B is gone, B's card shows LEFT, and A's own VOTED badge stays. The last remaining voter's SKIP gives vote-results in about 130ms with tally {SKIP:5}, no B key, no ejection.",
+    "Disconnect keeps 30s rejoin window": "PASSED (new e2e/t1-iter16-disconnect.cjs + backend test_disconnect_grace_then_left). A dropped socket shows hud-reconnecting-<id> with no player-left-notice. A browser that goes offline shows reconnecting-banner ('Your seat is held for 30 seconds'), keeps its session, and after coming back online rejoins into PLAYING with the banner cleared."
+  },
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mobile 390x844 Game + Meeting", "issues": [
+        "player-left-notice (bottom: 20px, about x100-290, y790-824) overlaps the joystick (16-144 x 700-828) and the radial MEETING button of the action cluster (about x266-310) on the Game screen, and the chat-drawer 'Debate' button (254-378 x 780-832) on the Meeting screen. Longer names widen the toast and make the overlap worse. Suggested fix: on phones, place it above the controls (for example bottom about 150px) or just under the phone-top-bar/meeting header without covering the timer.",
+        "Pre-existing, minor: on mobile vote cards the names are cut to 'TES' when the VOTED badge shows. Also, a card the voter selected keeps its yellow selected border after that player LEFT."
+      ]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_leave_game.py",
+    "/app/backend/tests/test_leave_votes.py",
+    "/app/backend/tests/test_leave_votes_skip.py",
+    "/app/e2e/t1-iter13-leave.cjs",
+    "/app/e2e/t1-iter14-leave-fixes.cjs",
+    "/app/e2e/t1-iter16-leave-recheck.cjs",
+    "/app/e2e/t1-iter16-disconnect.cjs",
+    "/app/test_reports/pytest/iter16_leave.xml"
+  ],
+  "action_items": [
+    "Optional (cosmetic): on mobile, move .game-layout__notice so it does not cover the joystick, the radial action buttons or the Meeting 'Debate' chat-drawer button (for example a phone media query with a higher bottom offset)"
+  ],
+  "critical_code_review_comments": [
+    "PlayerVoteCard: `voted && player.connected` correctly hides the badge for leavers. While a player is reconnecting, connected stays true, so their badge still shows, which is correct.",
+    "VOTING_MS is only 10s. Leave+vote UI tests must pre-vote quickly, because the timer can expire and look like an early resolve.",
+    "e2e/t1-iter13-leave.cjs 'keys work after close' fails because a player's own position is never echoed back to its own client. That is a test artifact; iter14 checks this properly through another socket."
+  ],
+  "updated_files": ["/app/e2e/t1-iter16-leave-recheck.cjs (new)", "/app/e2e/t1-iter16-disconnect.cjs (new)"],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "~98% (all functional checks pass; 3 mobile notice-overlap cosmetic checks failed)"},
+  "seed_data_creation": "None. Only temporary TEST_16* / TESTLv* rooms, which close when the clients leave.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: node e2e/t1-iter16-leave-recheck.cjs <URL> desk|mobile (~60s), node e2e/t1-iter16-disconnect.cjs <URL> (~40s). Room cap is 6 (4 sockets + 2 browsers). With 2 Deep State players, removing a second Government player causes parity and the match ends (correct rules), so the script removes a Deep State socket for the game-screen notice check. Backend: cd /app/backend && /root/.venv/bin/python -m pytest tests/test_leave_game.py tests/test_leave_votes.py tests/test_leave_votes_skip.py -p no:xdist (~4 min, run in background)."
+}
