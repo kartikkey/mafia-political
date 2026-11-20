@@ -21,6 +21,8 @@ interface GameState {
   activeTitle: string | null
   /** Deep State only: this agent's private sabotage tasks (never sent to Government). */
   deepStateTasks: DeepStateTask[]
+  /** Short room-wide notice, e.g. "Asha left the game". */
+  notice: { text: string; at: number } | null
   taskError: string | null
   taskBusy: boolean
   news: NewsItem[]
@@ -43,6 +45,7 @@ const initialState: GameState = {
   activeToken: null,
   activeTitle: null,
   deepStateTasks: [],
+  notice: null,
   taskError: null,
   taskBusy: false,
   news: [],
@@ -112,6 +115,9 @@ const gameSlice = createSlice({
       }
       // Someone else filled the last circle while this player was mid-game (Government only).
       if (state.activeTaskId === taskId && completedCount >= frequency && state.role?.faction === 'GOVERNMENT') clearTask(state)
+    },
+    showNotice: (state, action: PayloadAction<string | null>) => {
+      state.notice = action.payload ? { text: action.payload, at: Date.now() } : null
     },
     deepStateTasksReceived: (state, action: PayloadAction<DeepStateTask[]>) => {
       state.deepStateTasks = action.payload
@@ -190,6 +196,7 @@ export const {
   playerMoved,
   taskProgress,
   deepStateTasksReceived,
+  showNotice,
   playerEliminated,
   cooldownUpdated,
   newsReceived,
