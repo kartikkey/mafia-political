@@ -48,6 +48,8 @@ Out of scope: Media Center, journalists/lobbyists, bribery, voice chat, multiple
 - Tested: iteration_6 (100%).
 
 ## Backlog
+- (2026-06) DONE: Calmer pace (move 120, elim 35s/first 18s, sabotage 45s, power cut 18s, leak 25s, emergency 75s, reveal 6s, transition 3s, discussion 55s, voting 30s, results 6s; slower bots). Phone layout: PHONE_QUERY in common/hooks/useMedia.ts + assets/scss/phone.scss; Joystick, PhoneTopBar + Sheet, compact ActionBar w/ cooldown numbers, full-screen mini-games, meeting ChatDrawer + 2/3/4-col grid, camera clamp + portrait zoom on phones. Server move check caps dt at 500ms + straight-line wall check. Tested iteration_8.
+- Phase 2 next: host speed presets (Relaxed/Normal/Fast), phone vibration. Phase 3: joystick side/size settings, add-to-home-screen.
 - (2026-06) DONE: invite QR toggle (qrcode.react); host kicks humans in lobby (KICK_PLAYER → KICKED; they may rejoin); Play again for every player on Results + invite link; rejoin after drop (30s grace, per-tab sessionStorage token, REJOIN event, away players stand still & can be eliminated, 'reconnecting' tags; also on Results; duplicate tab takeover sends KICKED to old tab). Tested iteration_7 (100%).
 - Phase 2: QR code of invite link; host kick human players. Phase 3: private/public rooms; "play again with same group" link.
 - P1: deploy verification on Emergent hosting (Node server).

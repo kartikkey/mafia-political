@@ -1,0 +1,55 @@
+{
+  "summary": "Iteration 8 tested 'Calmer Pace and Phone-Friendly Play' on backend and frontend through the public URL. BACKEND: the new test_pacing.py passed 19/19 checks (6 human socket clients). Measured timings: GAME_STARTED->PLAYING 6.0s, first elimination cooldown 17.97s after PLAYING, cooldown after a kill about 35s, sabotage cooldown 45s, leak 25s, MEETING_TRANSITION 3.0s, DISCUSSION 55.0s, VOTING 30s (no votes), VOTE_RESULTS 6.0s, emergency cooldown 74.97s after the meeting. The server rejected an 80u move 0.5s after the previous move (limit is 68u) and accepted 40u and 60u moves. test_full_match_flow and test_rejoin_kick failed only because they had the old timings hardcoded; I updated them and both pass. The rest of the regression suite passes. bots.cjs solo match reached GAME_OVER in 185s (DEEP_STATE_WINS). Bot pacing values in bots.py are correct. FRONTEND PHONE (390x844, isMobile, hasTouch): 56 of 60 checks passed. Working: phone top bar, progress chip and icon buttons; the desktop HUD and legend are hidden. The joystick is bottom-left, a CDP touch drag moves the player (another client sees the moves) and the knob recentres. The compact action bar showed only action-emergency at spawn, showed action-use near a station, and the emergency cooldown number read 75 after the meeting. Tasks sheet: opens, closes with the X, with a backdrop tap and with a 120px swipe, and stays open after a 30px swipe. The players sheet lists everyone, the map overlay opens and closes, and the zoom button cycles. The mini-game modal fills the whole screen (>=385x830) and modal-close works. Meeting: the vote grid has 2 columns upright, the chat drawer unread count went to 2 from 2 socket messages, the drawer has chat-input, a message sent from the phone appears, and the unread count clears. Landscape 844x390: still the phone layout, meeting grid has 4 columns, no horizontal overflow, joystick at the left edge and actions at the right edge. Join, Lobby and Results have no horizontal overflow. The viewport meta has user-scalable=no and .game has touch-action:none. DESKTOP 1920x800: 13/13 checks passed. HUD panels, legend, hotkey hints and ActionBar reasons render; there is no joystick or phone bar; WASD moves the player at a measured 120 u/s; E opens the task modal, which is not full screen.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "socket PLAYER_MOVED (game/match.py move)", "issue": "dt = now - last_move_at has no upper limit. A player who stands still for N seconds can send one jump of up to 120*N+8 units, and only the end point is checked for walls, so after idling they can teleport through walls. This was already there before this change, but it weakens the new 120 u/s limit. Fix: cap dt (for example min(dt, 250ms)) or check the straight-line path."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Sheet (tasks-sheet)", "issue": "Not confirmed, possibly a test artifact: after a short 30px swipe on the handle that does not close the sheet, the first tap on tasks-sheet-close did nothing and the second tap closed it. Seen in 1 of 1 runs with Chrome DevTools (CDP) touch emulation. It may be Chromium tap suppression after a gesture rather than an app bug. Check on a real phone.", "selector": "[data-testid=tasks-sheet-close]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Join / Lobby / Results at 390px", "issues": ["mute-toggle ('Sound on') is 26px tall on every page, below the 44px touch minimum", "Lobby kick-player-* buttons are 32px tall, below 44px"]},
+      {"screen": "Game, phone portrait", "issues": ["The camera keeps the player in the dead centre with no edge clamp, so at the Lok Sabha spawn (top of the map) about the top third of the screen under the top bar is empty dark space. Consider clamping the camera to the map edges on phones.", "Phone top-bar icon buttons are 40x40, slightly under 44px"]},
+      {"screen": "Game, phone landscape", "issues": ["The cooldown number (for example '75') sits on top of the 'MEETING' label on the 60px compact button and is hard to read; the button also overlaps the 'PRIME MI…' room label at the bottom-right corner"]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_pacing.py",
+    "/app/backend/tests/test_netagiri_socket.py",
+    "/app/backend/tests/test_rejoin_kick.py",
+    "/app/e2e/t1-iter8-phone.cjs",
+    "/app/e2e/t1-iter8-desktop.cjs",
+    "/app/e2e/bots.cjs"
+  ],
+  "action_items": [
+    "Optional (security): cap dt in Match.move so idle players cannot make one long jump or teleport through walls",
+    "Optional (design): make mute-toggle and lobby kick buttons at least 44px tall on phones; consider 44px top-bar icons",
+    "Optional (design): clamp the phone camera to the map edges in portrait so the top third is not empty at spawn",
+    "Optional (design): make the landscape compact cooldown number readable (hide the label while on cooldown)",
+    "Low: check on a real device that the sheet X closes on the first tap after a short cancelled swipe"
+  ],
+  "critical_code_review_comments": [
+    "match.py move(): max_step = MOVE_SPEED*dt/1000 + 8 with dt unbounded (see minor backend issue).",
+    "ActionBar compact filter: an action is shown only if it has no disabledReason or its reason is 'Cooldown: Ns'. Report, Use, Sabotage and Leak are hidden until they are available, as intended. Emergency is visible whenever it is not cooling down or blocked.",
+    "useLocalMovement resets stick.current when movement is paused (modal, sheet or map open), but the Joystick knob can stay deflected visually until pointerup. Cosmetic only.",
+    "ChatDrawer: unread count = count - seen, and seen is set from count on mount. If the drawer mounts after messages already exist, those messages are not counted as unread. That is acceptable.",
+    "Timings are duplicated between backend/game/shared.py and frontend/src/shared/constants/settings.ts. They match now (moveSpeed 120, discussion 55s, voting 30s) but could drift apart."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_pacing.py (new)",
+    "/app/backend/tests/test_netagiri_socket.py (timing expectations: PLAYING wait 9s, 35s cooldown, VOTING wait 60s, leak_ready uses S.SABOTAGE_COOLDOWN_MS, resume wait 9s)",
+    "/app/backend/tests/test_rejoin_kick.py (VOTING wait 50s -> 65s)",
+    "/app/e2e/t1-iter8-phone.cjs (new)",
+    "/app/e2e/t1-iter8-desktop.cjs (new)"
+  ],
+  "success_rate": {"backend": "100% (pacing 19/19 checks; full match, rejoin, remove-bot and lobby pass after timing updates)", "frontend": "93% phone (56/60: 3 are sub-44px design findings, 1 is the unconfirmed sheet-tap item), 100% desktop (13/13), bots.cjs reached GAME_OVER"},
+  "test_credentials": "None needed (anonymous names)",
+  "seed_data_creation": "None. Rooms are in memory and were created with TEST* names; the socket clients sent LEAVE_ROOM and disconnected.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Backend: cd /app/backend && /root/.venv/bin/python -m pytest tests/test_pacing.py -p no:xdist -s (about 2 min). Full suite: tests/ -p no:xdist (about 7 min with the new 55s/30s meetings). Do NOT edit .py files under /app/backend while tests run (uvicorn reload wipes rooms); I staged edits in /tmp and /app/tests and copied them at the end. UI: node e2e/t1-iter8-phone.cjs <URL> (about 2.5 min) and node e2e/t1-iter8-desktop.cjs <URL>. Both use 5 socket.io-client humans plus 1 Playwright page. The phone script drives touch through CDP Input.dispatchTouchEvent. It moves the page's own player by emitting PLAYER_MOVED steps through window.__netagiri.socket along a BFS path, then emits a wall position to force a server snap-back, so the client takes the server position. bots.cjs: run it with no PLAYWRIGHT_CHROME_EXECUTABLE_PATH override (the default path is the arm64 headless shell). A solo bot match takes about 3 min."
+}

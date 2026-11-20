@@ -101,7 +101,7 @@ def test_rejoin_mid_match_and_meeting():
             assert r["ok"], r
             assert await wait_for(lambda: n2.got("MEETING_STARTED", t2), 3), "no MEETING_STARTED on rejoin in DISCUSSION"
             # drop again, wait for VOTING, others vote; voting must NOT end early
-            assert await wait_for(lambda: obs.state["state"] == "VOTING", 50), obs.state["state"]
+            assert await wait_for(lambda: obs.state["state"] == "VOTING", 65), obs.state["state"]
             await n2.sio.disconnect()
             assert await wait_for(lambda: (me_in(obs.state, pid) or {}).get("reconnecting") is True, 5)
             others = [c for c in cl if c is not x]

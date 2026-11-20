@@ -129,6 +129,7 @@ export default function Game() {
             disabledTaskIds={leakedIds}
             powerOut={powerOut}
             zoom={zoom}
+            clampCamera={phone}
           />
           {powerOut && playing && <PowerCutOverlay restoreAt={match.sabotage.powerRestoreAt} deep={deep} />}
           {leakedIds.length > 0 && playing && (

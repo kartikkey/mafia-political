@@ -24,6 +24,8 @@ interface Props {
   disabledTaskIds: string[]
   powerOut: boolean
   zoom: number
+  /** Phones: clamp the camera to the map edges. */
+  clampCamera?: boolean
 }
 
 const PX = 2 // world pixels per sprite pixel
@@ -123,8 +125,10 @@ export default function ParliamentCanvas(props: Props) {
       // Upright phones: fitting the width leaves sprites tiny, so zoom levels scale from the screen height.
       const fit = canvas.height > canvas.width && p.zoom > 1 ? canvas.height / MAP_WIDTH : fitAll
       const scale = fit * p.zoom
-      const tx = p.zoom > 1 ? focus.x : MAP_WIDTH / 2
-      const ty = p.zoom > 1 ? focus.y : MAP_HEIGHT / 2
+      // Phones: keep the camera inside the map so no screen space is wasted at the edges.
+      const edge = (v: number, view: number, size: number) => (view >= size ? size / 2 : Math.min(size - view / 2, Math.max(view / 2, v)))
+      const tx = p.zoom > 1 ? (p.clampCamera ? edge(focus.x, canvas.width / scale, MAP_WIDTH) : focus.x) : MAP_WIDTH / 2
+      const ty = p.zoom > 1 ? (p.clampCamera ? edge(focus.y, canvas.height / scale, MAP_HEIGHT) : focus.y) : MAP_HEIGHT / 2
       const snap = cam.scale !== scale
       cam.x = snap ? tx : cam.x + (tx - cam.x) * CAMERA_LERP
       cam.y = snap ? ty : cam.y + (ty - cam.y) * CAMERA_LERP

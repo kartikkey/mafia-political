@@ -210,8 +210,8 @@ def test_full_match_flow():
             gs = cl[1].got("GAME_STARTED")
             check("GAME_STARTED ROLE_ASSIGNMENT", gs and gs[0]["state"] == "ROLE_ASSIGNMENT" and gs[0]["totalTasks"] == 12, gs and gs[0]["state"])
             check("no faction leak in view", gs and all("revealedFaction" not in p for p in gs[0]["players"]))
-            await wait_for(lambda: all(x.state and x.state["state"] == "PLAYING" for x in cl), 6)
-            check("PLAYING after ~4s", all(x.state["state"] == "PLAYING" for x in cl), round(time.time() - t_start, 1))
+            await wait_for(lambda: all(x.state and x.state["state"] == "PLAYING" for x in cl), 9)
+            check("PLAYING after ~6s", all(x.state["state"] == "PLAYING" for x in cl), round(time.time() - t_start, 1))
             cds = deep[0].got("COOLDOWN")
             check("COOLDOWN sent to deep", cds and cds[-1]["eliminationReadyAt"] > time.time() * 1000 + 9000, cds and cds[-1])
             check("no COOLDOWN to gov", not gov[0].got("COOLDOWN"))
@@ -311,7 +311,7 @@ def test_full_match_flow():
             check("PLAYER_ELIMINATED payload", pe and pe[0]["body"]["playerId"] == victim.pid and pe[0]["livingCount"] == 5 and pe[0]["body"]["reported"] is False, pe)
             await wait_for(lambda: dA.got("COOLDOWN", t0), 3)
             cd = dA.got("COOLDOWN", t0)
-            check("25s cooldown", cd and 23000 < cd[-1]["eliminationReadyAt"] - t0 * 1000 < 27000, cd and cd[-1])
+            check("35s cooldown", cd and 33000 < cd[-1]["eliminationReadyAt"] - t0 * 1000 < 37000, cd and cd[-1])
             r = await dA.call("PLAYER_ELIMINATE_REQUEST", {"targetId": victim.pid})
             check("kill dead rejected", r.get("reason") in ("Target already eliminated",), r)
             vs = victim.state
@@ -349,7 +349,7 @@ def test_full_match_flow():
             check("sabotage cleared at meeting", cl[0].state["sabotage"]["disabledTaskIds"] == [])
             r = await gov[0].call("TASK_OPENED", {"taskId": "ls-register"})
             check("actions frozen in meeting", r.get("reason") == "Meeting in progress", r)
-            await wait_for(lambda: cl[0].state["state"] == "DISCUSSION", 4)
+            await wait_for(lambda: cl[0].state["state"] == "DISCUSSION", 5)
             check("DISCUSSION", cl[0].state["state"] == "DISCUSSION")
             t0 = time.time()
             r = await gov[0].call("CHAT_SEND", {"text": "TEST_living_msg"})
@@ -362,7 +362,7 @@ def test_full_match_flow():
             check("ghost msg hidden from living", not any(c["text"] == "TEST_ghost_meet" for x in liv for c in x.got("CHAT_MESSAGE", t0)))
             r = await gov[0].call("VOTE_SUBMITTED", {"choice": "SKIP"})
             check("vote rejected in discussion", r.get("reason") == "Voting is not open", r)
-            await wait_for(lambda: cl[0].state["state"] == "VOTING", 45)
+            await wait_for(lambda: cl[0].state["state"] == "VOTING", 60)
             check("VOTING", cl[0].state["state"] == "VOTING")
             r = await victim.call("VOTE_SUBMITTED", {"choice": "SKIP"})
             check("ghost vote rejected", r.get("reason") == "Eliminated players cannot vote", r)
@@ -378,7 +378,7 @@ def test_full_match_flow():
             vr = cl[0].got("VOTE_RESULTS", t0)
             check("VOTE_CAST events", len(cl[0].got("VOTE_CAST", t0)) == 5)
             check("vote results eject deep", vr and vr[0]["ejectedPlayerId"] == dA.pid and vr[0]["ejectedFaction"] == "DEEP_STATE" and vr[0]["counts"].get(dA.pid) == 4 and "SKIP" in vr[0]["counts"], vr)
-            await wait_for(lambda: cl[0].state["state"] == "PLAYING", 7)
+            await wait_for(lambda: cl[0].state["state"] == "PLAYING", 9)
             check("resume PLAYING", cl[0].state["state"] == "PLAYING")
             check("bodies cleared", cl[0].state["bodies"] == [])
             check("emergency cooldown set", cl[0].state["emergencyAvailableAt"] > time.time() * 1000 + 50000)
@@ -391,7 +391,7 @@ def test_full_match_flow():
 
             # Power cut by deep B at panel; repair by gov[0]
             await dB.walk(S.POWER_PANEL)
-            leak_ready = t_leak + 30
+            leak_ready = t_leak + S.SABOTAGE_COOLDOWN_MS / 1000
             await asyncio.sleep(max(0, leak_ready - time.time() + 0.3))
             t0 = time.time()
             r = await dB.call("SABOTAGE_REQUEST", {"type": "POWER_CUT"})

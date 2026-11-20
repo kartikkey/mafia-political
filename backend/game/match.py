@@ -189,15 +189,23 @@ class Match:
             return False
         if not (S.is_walkable(position) if p.alive else S.in_map_bounds(position)):
             return False
-        dt = max(16, now - p.last_move_at)
+        dt = min(500, max(16, now - p.last_move_at))
         max_step = (S.MOVE_SPEED * dt) / 1000 + 8
-        if math.hypot(position["x"] - p.position["x"], position["y"] - p.position["y"]) > max_step:
+        dist = math.hypot(position["x"] - p.position["x"], position["y"] - p.position["y"])
+        if dist > max_step:
+            return False
+        if p.alive and not self._path_clear(p.position, position, dist):
             return False
         p.position = position
         p.facing = facing
         p.last_move_at = now
         self._track_leak_sighting(p)
         return True
+
+    @staticmethod
+    def _path_clear(a: dict, b: dict, dist: float) -> bool:
+        steps = max(1, math.ceil(dist / 8))
+        return all(S.is_walkable({"x": a["x"] + (b["x"] - a["x"]) * i / steps, "y": a["y"] + (b["y"] - a["y"]) * i / steps}) for i in range(1, steps))
 
     def _track_leak_sighting(self, p: Player):
         ids = self.sabotage["disabledTaskIds"]

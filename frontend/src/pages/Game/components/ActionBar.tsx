@@ -48,10 +48,11 @@ export default function ActionBar({ actions, feedback, feedbackAt, compact = fal
                 title={a.disabledReason ?? a.label}
                 data-testid={`action-${a.key}`}
               >
-                <Icon size={26} strokeWidth={2.5} aria-hidden />
+                {compact && cd > 0
+                  ? <span className="round-btn__cooldown" data-testid={`action-${a.key}-cooldown`}>{cd}</span>
+                  : <Icon size={26} strokeWidth={2.5} aria-hidden />}
                 <span className="round-btn__label">{a.label}</span>
                 {a.hotkey && !compact && <span className="round-btn__key">{a.hotkey}</span>}
-                {compact && cd > 0 && <span className="round-btn__cooldown" data-testid={`action-${a.key}-cooldown`}>{cd}</span>}
               </button>
               {!compact && <span className="action-bar__reason" data-testid={`action-${a.key}-reason`}>{a.disabledReason ?? '\u00a0'}</span>}
             </div>
