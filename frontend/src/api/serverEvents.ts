@@ -18,6 +18,7 @@ import {
   playerMoved,
   roleAssigned,
   taskProgress,
+  deepStateTasksReceived,
 } from 'slices/game/reducer'
 import { chatReceived, meetingStarted, voteCast, voteResults } from 'slices/meeting/reducer'
 import { gameOverReceived } from 'slices/results/reducer'
@@ -70,6 +71,7 @@ export function bindServerEvents(socket: GameSocket, dispatch: Dispatch, getStat
   socket.on('PLAYER_MOVED', (p) => dispatch(playerMoved(p)))
 
   socket.on('TASK_PROGRESS', (p) => dispatch(taskProgress(p)))
+  socket.on('DEEP_STATE_TASKS', (p) => dispatch(deepStateTasksReceived(p.tasks)))
   socket.on('PLAYER_ELIMINATED', (p) => {
     playSound('eliminate')
     dispatch(playerEliminated({ body: p.body, meId: getMeId() }))

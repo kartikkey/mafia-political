@@ -192,11 +192,6 @@ async function main() {
         await doc.click()
         await page.click(`[data-testid="file-folder-${folder}"]`)
       }
-    } else if (type === 'APPROVE_BILL') {
-      await sleep(400)
-      const seq = await page.$$eval('[data-testid="bill-sequence"] [data-symbol]', (els) => els.map((e) => e.getAttribute('data-symbol')))
-      await page.waitForSelector('[data-testid^="bill-symbol-"]:not([disabled])', { timeout: 5000 })
-      for (const s of seq) await page.click(`[data-testid="bill-symbol-${s}"]`)
     } else if (type === 'RESTORE_POWER') {
       for (const label of ['RED', 'BLUE', 'YELLOW', 'GREEN']) {
         if (!(await page.isVisible(`[data-testid="wire-source-${label}"]`))) continue

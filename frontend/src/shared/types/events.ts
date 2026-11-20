@@ -6,6 +6,7 @@
 import type {
   Body,
   ClientMatchView,
+  DeepStateTask,
   Direction,
   Faction,
   PlayerMatchStats,
@@ -17,6 +18,7 @@ import type {
   VoteTally,
 } from './game'
 import type { NewsKey } from '../constants/news'
+import type { TaskOpened } from './puzzles'
 
 export type Ack<T = undefined> = (res: AckResult<T>) => void
 export type AckResult<T = undefined> = { ok: true; data: T } | { ok: false; reason: string }
@@ -72,6 +74,21 @@ export interface JoinedRoom {
   rejoinToken: string
 }
 
+export interface TaskProgress {
+  taskId: string
+  completedCount: number
+  frequency: number
+  completedUnits: number
+  totalUnits: number
+}
+
+export interface TaskCompleted {
+  kind: 'GOV' | 'DEEP' | 'REPAIR' | 'FAKE'
+  taskId?: string
+  completedCount?: number
+  frequency?: number
+}
+
 export interface ClientToServerEvents {
   CREATE_ROOM: (p: { name: string; avatar: number }, ack: Ack<JoinedRoom>) => void
   JOIN_ROOM: (p: { roomCode: string; name: string; avatar: number }, ack: Ack<JoinedRoom>) => void
@@ -85,8 +102,8 @@ export interface ClientToServerEvents {
 
   PLAYER_MOVED: (p: { position: Vec2; facing: Direction }) => void
 
-  TASK_OPENED: (p: { taskId: string }, ack: Ack<{ puzzle: unknown }>) => void
-  TASK_COMPLETED: (p: { taskId: string; payload: unknown }, ack: Ack) => void
+  TASK_OPENED: (p: { taskId: string }, ack: Ack<TaskOpened>) => void
+  TASK_COMPLETED: (p: { taskId: string; token: string; payload: unknown }, ack: Ack<TaskCompleted>) => void
   /** Player dismissed a mini-game without finishing (clears their interact animation). */
   TASK_CLOSED: () => void
 
@@ -123,7 +140,9 @@ export interface ServerToClientEvents {
   MATCH_STATE: (view: ClientMatchView) => void
   PLAYER_MOVED: (p: { playerId: string; position: Vec2; facing: Direction }) => void
 
-  TASK_PROGRESS: (p: { taskId: string; completedTasks: number; totalTasks: number }) => void
+  TASK_PROGRESS: (p: TaskProgress) => void
+  /** Private: sent only to a Deep State agent (on role assignment and whenever their counts change). */
+  DEEP_STATE_TASKS: (p: { tasks: DeepStateTask[] }) => void
   PLAYER_ELIMINATED: (p: { body: Body; livingCount: number }) => void
   COOLDOWN: (p: { eliminationReadyAt: number; sabotageReadyAt: number }) => void
   /** Someone started/stopped working a station. Same signal for real and fake (Deep State) tasks. */

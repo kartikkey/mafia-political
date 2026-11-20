@@ -29,7 +29,7 @@ export function computeBadges(stats: PlayerMatchStats[]): AwardedBadge[] {
   const deep = stats.filter((s) => s.faction === 'DEEP_STATE')
   return [
     ...top(gov, (s) => s.tasksCompleted, 'BILL_PASSER'),
-    ...top(deep.filter((s) => !s.ejected), (s) => s.fakeTasks ?? 0, 'MASTER_BLUFFER'),
+    ...top(deep.filter((s) => !s.ejected), (s) => s.sabotageTasksCompleted ?? 0, 'MASTER_BLUFFER'),
     ...top(deep, (s) => s.eliminations, 'SILENT_ASSASSIN'),
     ...top(gov, (s) => s.votesOnAgents ?? 0, 'SHARP_EYE'),
     ...top(stats, (s) => s.reports ?? 0, 'FIRST_RESPONDER'),

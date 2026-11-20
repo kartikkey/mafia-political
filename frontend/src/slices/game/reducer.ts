@@ -1,5 +1,5 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
-import type { Body, ChatMessage, ClientMatchView, Direction, NewsKey, RoleAssignment, TaskPuzzle, Vec2 } from '@netagiri/shared'
+import type { Body, ChatMessage, ClientMatchView, DeepStateTask, Direction, NewsKey, RoleAssignment, TaskProgress, TaskPuzzle, Vec2 } from '@netagiri/shared'
 import { leaveRoom } from 'slices/join/thunk'
 import { connectionLost } from 'slices/join/reducer'
 import { callEmergencyMeeting, completeTask, eliminatePlayer, openTask, reportBody, sabotage } from './thunk'
@@ -16,6 +16,11 @@ interface GameState {
   sabotageReadyAt: number
   activeTaskId: string | null
   activePuzzle: TaskPuzzle | null
+  /** One-use attempt token + title for the open mini-game. */
+  activeToken: string | null
+  activeTitle: string | null
+  /** Deep State only: this agent's private sabotage tasks (never sent to Government). */
+  deepStateTasks: DeepStateTask[]
   taskError: string | null
   taskBusy: boolean
   news: NewsItem[]
@@ -35,6 +40,9 @@ const initialState: GameState = {
   sabotageReadyAt: 0,
   activeTaskId: null,
   activePuzzle: null,
+  activeToken: null,
+  activeTitle: null,
+  deepStateTasks: [],
   taskError: null,
   taskBusy: false,
   news: [],
@@ -45,11 +53,13 @@ const initialState: GameState = {
 }
 
 /** Rejections that keep the mini-game open so the player can retry. */
-const RETRYABLE = ['Incorrect — try again', 'Keep holding', 'Slow down']
+const RETRYABLE = ['Incorrect — try again', 'Keep holding', 'Slow down', 'Too fast — try again']
 
 const clearTask = (state: GameState) => {
   state.activeTaskId = null
   state.activePuzzle = null
+  state.activeToken = null
+  state.activeTitle = null
   state.taskError = null
   state.taskBusy = false
 }
@@ -71,6 +81,7 @@ const gameSlice = createSlice({
         state.feedbackAt = Date.now()
       }
       if (action.payload.state === 'WAITING' || action.payload.state === 'ROLE_ASSIGNMENT') state.ghostChat = []
+      if (action.payload.state === 'WAITING' || action.payload.state === 'GAME_OVER') state.deepStateTasks = []
       if (action.payload.state === 'WAITING') {
         state.role = null
         state.news = []
@@ -88,13 +99,22 @@ const gameSlice = createSlice({
         p.facing = action.payload.facing
       }
     },
-    taskProgress: (state, action: PayloadAction<{ taskId: string; completedTasks: number; totalTasks: number }>) => {
+    taskProgress: (state, action: PayloadAction<TaskProgress>) => {
       if (!state.match) return
-      state.match.completedTasks = action.payload.completedTasks
-      state.match.totalTasks = action.payload.totalTasks
-      const t = state.match.tasks.find((x) => x.taskId === action.payload.taskId)
-      if (t) t.status = 'COMPLETE'
-      if (state.activeTaskId === action.payload.taskId) clearTask(state) // someone else finished it first
+      const { taskId, completedCount, frequency, completedUnits, totalUnits } = action.payload
+      state.match.completedUnits = completedUnits
+      state.match.totalUnits = totalUnits
+      const t = state.match.tasks.find((x) => x.taskId === taskId)
+      if (t) {
+        t.completedCount = completedCount
+        t.frequency = frequency
+        if (completedCount >= frequency) t.status = 'COMPLETE'
+      }
+      // Someone else filled the last circle while this player was mid-game (Government only).
+      if (state.activeTaskId === taskId && completedCount >= frequency && state.role?.faction === 'GOVERNMENT') clearTask(state)
+    },
+    deepStateTasksReceived: (state, action: PayloadAction<DeepStateTask[]>) => {
+      state.deepStateTasks = action.payload
     },
     playerEliminated: (state, action: PayloadAction<{ body: Body; meId: string | null }>) => {
       if (!state.match) return
@@ -126,16 +146,19 @@ const gameSlice = createSlice({
   extraReducers: (builder) => {
     builder.addCase(openTask.fulfilled, (state, action) => {
       state.activeTaskId = action.meta.arg
-      state.activePuzzle = action.payload.puzzle as TaskPuzzle
+      state.activePuzzle = action.payload.puzzle
+      state.activeToken = action.payload.token
+      state.activeTitle = action.payload.title
       state.taskError = null
     })
     builder.addCase(completeTask.pending, (state) => {
       state.taskBusy = true
       state.taskError = null
     })
-    builder.addCase(completeTask.fulfilled, (state) => {
+    builder.addCase(completeTask.fulfilled, (state, action) => {
       clearTask(state)
-      state.feedback = 'Task complete'
+      const r = action.payload
+      state.feedback = r?.completedCount !== undefined ? `Done ${r.completedCount}/${r.frequency}` : 'Task complete'
       state.feedbackAt = Date.now()
     })
     builder.addCase(completeTask.rejected, (state, action) => {
@@ -166,6 +189,7 @@ export const {
   roleAssigned,
   playerMoved,
   taskProgress,
+  deepStateTasksReceived,
   playerEliminated,
   cooldownUpdated,
   newsReceived,

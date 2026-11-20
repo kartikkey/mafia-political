@@ -4,7 +4,7 @@ import math
 import secrets
 
 from . import shared as S
-from .puzzles import check_answer, generate_puzzle
+from .puzzles import generate_puzzle
 
 IN_MATCH = {"ROLE_ASSIGNMENT", "PLAYING", "MEETING_TRANSITION", "DISCUSSION", "VOTING", "VOTE_RESULTS"}
 
@@ -14,7 +14,7 @@ def secs(ms: float) -> int:
 
 
 def fresh_stats() -> dict:
-    return {"tasksCompleted": 0, "eliminations": 0, "meetingsAttended": 0, "fakeTasks": 0, "reports": 0, "powerRepairs": 0, "votesOnAgents": 0}
+    return {"tasksCompleted": 0, "eliminations": 0, "meetingsAttended": 0, "sabotageTasksCompleted": 0, "reports": 0, "powerRepairs": 0, "votesOnAgents": 0}
 
 
 def power_on() -> dict:
@@ -41,12 +41,13 @@ class Player:
         self.last_action_at = 0
         self.last_chat_at = 0
         self.elimination_ready_at = 0
-        self.open_task = None  # {taskId, openedAt, answer, fake}
+        self.open_task = None  # {taskId, openedAt, token, kind, deepId, gen}
         self.stats = fresh_stats()
         self.ejected = False
         self.is_bot = False
         self.death_position = None
         self.token = secrets.token_urlsafe(16)
+        self.deep_tasks: dict[str, int] = {}  # Deep State only: D-task id → own completed count
         self.away = False
         self.away_handle = None
 
@@ -94,8 +95,21 @@ class Match:
         return [p for p in self.players.values() if p.alive and p.connected]
 
     @property
-    def completed_tasks(self):
-        return sum(1 for t in self.tasks if t["status"] == "COMPLETE")
+    def completed_units(self):
+        return sum(min(t["completedCount"], t["frequency"]) for t in self.tasks)
+
+    @property
+    def total_units(self):
+        return sum(t["frequency"] for t in self.tasks)
+
+    def deep_tasks_view(self, p: Player) -> list:
+        """Private to that agent (Spec §10.4) — never part of a room broadcast."""
+        out = []
+        for did, label, pair in S.DEEP_TASKS:
+            g = S.GOV_BY_ID[pair]
+            out.append({"taskId": did, "label": label, "pairedTaskId": pair, "type": g[2], "roomId": g[3],
+                        "frequency": g[5], "completedCount": p.deep_tasks.get(did, 0)})
+        return out
 
     def public_player(self, p: Player, ghost_view=False) -> dict:
         out = {
@@ -118,8 +132,8 @@ class Match:
     def view(self, ghost_view=False) -> dict:
         return {
             "roomCode": self.room_code, "state": self.state, "phaseEndsAt": self.phase_ends_at,
-            "players": self.public_players(ghost_view), "tasks": self.tasks, "completedTasks": self.completed_tasks,
-            "totalTasks": len(self.tasks), "bodies": self.bodies, "sabotage": self.sabotage,
+            "players": self.public_players(ghost_view), "tasks": self.tasks, "completedUnits": self.completed_units,
+            "totalUnits": self.total_units, "bodies": self.bodies, "sabotage": self.sabotage,
             "emergencyAvailableAt": self.emergency_available_at,
         }
 
@@ -162,8 +176,10 @@ class Match:
             p.stats = fresh_stats()
             p.ejected = False
             p.death_position = None
-        self.tasks = [{"taskId": sid, "type": t, "label": label, "roomId": room, "position": S.tile_center(*tile),
-                       "status": "AVAILABLE", "assignedTo": None} for sid, t, label, room, tile in S.TASK_STATIONS]
+            p.deep_tasks = {d[0]: 0 for d in S.DEEP_TASKS} if p.faction == "DEEP_STATE" else {}
+        self.tasks = [{"taskId": tid, "type": t, "label": label, "roomId": room, "position": S.tile_center(*tile),
+                       "status": "AVAILABLE", "frequency": freq, "completedCount": 0, "assignedTo": None}
+                      for tid, label, t, room, tile, freq in S.GOV_TASKS]
         self.bodies = []
         self.votes.clear()
         self.meeting = None
@@ -237,32 +253,41 @@ class Match:
         p = self._actor(pid, now)
         if isinstance(p, str):
             return p
+        deep_id = None
         if task_id == S.REPAIR_TASK_ID:
             if not S.within_range(p.position, S.POWER_PANEL, S.INTERACTION_RANGE):
                 return "Too far away"
             if self.sabotage["powerStatus"] != "OUT":
                 return "Power is already on"
-            puzzle, answer = generate_puzzle("RESTORE_POWER")
+            kind, title, gen = ("REPAIR" if p.faction == "GOVERNMENT" else "FAKE"), "Power Panel — Restore Power", generate_puzzle("RESTORE_POWER")
         else:
             task = self._task(task_id)
             if not task:
                 return "Task unavailable"
             if not S.within_range(p.position, task["position"], S.INTERACTION_RANGE):
                 return "Too far away"
-            if task["status"] == "COMPLETE":
-                return "Task already complete"
             if task_id in self.sabotage["disabledTaskIds"]:
                 return f"Documents leaked — back in {secs((self.sabotage['leakEndsAt'] or now) - now)}s"
-            puzzle, answer = generate_puzzle(task["type"])
-        p.open_task = {"taskId": task_id, "openedAt": now, "answer": answer, "fake": p.faction != "GOVERNMENT"}
-        return {"puzzle": puzzle}
+            if p.faction == "DEEP_STATE":
+                deep_id, title, _ = S.DEEP_BY_PAIR[task_id]
+                if p.deep_tasks.get(deep_id, 0) >= task["frequency"]:
+                    return "Task unavailable"
+                kind = "DEEP"
+            else:
+                if task["completedCount"] >= task["frequency"]:
+                    return "Task unavailable"
+                kind, title = "GOV", task["label"]
+            gen = generate_puzzle(task["type"])
+        token = secrets.token_urlsafe(12)
+        p.open_task = {"taskId": task_id, "openedAt": now, "token": token, "kind": kind, "deepId": deep_id, "gen": gen}
+        return {"puzzle": gen["puzzle"], "token": token, "title": title, "durationMs": gen["durationMs"]}
 
     def close_task(self, pid: str):
         p = self.players.get(pid)
         if p:
             p.open_task = None
 
-    def complete_task(self, pid: str, task_id: str, payload):
+    def complete_task(self, pid: str, task_id: str, token, payload):
         now = S.now_ms()
         p = self._actor(pid, now)
         if isinstance(p, str):
@@ -270,43 +295,54 @@ class Match:
         op = p.open_task
         if not op or op["taskId"] != task_id:
             return "Open the task first"
+        if not isinstance(token, str) or not secrets.compare_digest(op["token"], token):
+            return "Invalid attempt — reopen the task"
         is_repair = task_id == S.REPAIR_TASK_ID
         task = self._task(task_id)
         if not is_repair and not task:
             return "Task unavailable"
-        at = S.POWER_PANEL if is_repair else task["position"]
-        if not S.within_range(p.position, at, S.INTERACTION_RANGE):
+        if not S.within_range(p.position, S.POWER_PANEL if is_repair else task["position"], S.INTERACTION_RANGE):
             return "Too far away"
-        if task and task["status"] == "COMPLETE":
+        gen, elapsed = op["gen"], now - op["openedAt"]
+        if elapsed > gen["durationMs"] + S.TASK_TIME_GRACE_MS:
             p.open_task = None
-            return "Task already complete"
+            return "Time's up — Try again"
+        if elapsed < gen["minMs"]:
+            return "Keep holding" if gen["puzzle"]["type"] == "HOLD" else "Too fast — try again"
         if is_repair and self.sabotage["powerStatus"] != "OUT":
             p.open_task = None
             return "Power is already on"
-        if now - op["openedAt"] > S.TASK_TIME_LIMIT_MS + S.TASK_TIME_GRACE_MS:
+        if not is_repair and task_id in self.sabotage["disabledTaskIds"]:
             p.open_task = None
-            return "Time's up — open the task again"
-        if op["answer"] is None:
-            valid = now - op["openedAt"] >= S.HOLD_TASK_MS - S.HOLD_TOLERANCE_MS
-        else:
-            valid = check_answer(op["answer"], payload)
-        if not valid:
-            return "Keep holding" if op["answer"] is None else "Incorrect — try again"
-        p.open_task = None
-        if op["fake"]:
-            if not is_repair:
-                p.stats["fakeTasks"] += 1
-            return {"progressed": False, "restored": False}
+            return "Documents leaked — station offline"
+        kind = op["kind"]
+        if kind == "DEEP" and p.deep_tasks.get(op["deepId"], 0) >= task["frequency"]:
+            p.open_task = None
+            return "Task unavailable"
+        if kind == "GOV" and task["completedCount"] >= task["frequency"]:
+            p.open_task = None
+            return "Task unavailable"
+        if not gen["check"](payload, elapsed):
+            return "Incorrect — try again"
+        p.open_task = None  # token consumed
+        if kind == "FAKE":
+            return {"kind": kind}
+        if kind == "DEEP":
+            p.deep_tasks[op["deepId"]] = p.deep_tasks.get(op["deepId"], 0) + 1
+            p.stats["sabotageTasksCompleted"] += 1
+            return {"kind": kind, "taskId": op["deepId"], "completedCount": p.deep_tasks[op["deepId"]], "frequency": task["frequency"]}
         restored = False
         if is_repair or (task["type"] == "RESTORE_POWER" and self.sabotage["powerStatus"] == "OUT"):
             self.clear_sabotage()
             restored = True
             p.stats["powerRepairs"] += 1
         if is_repair:
-            return {"progressed": False, "restored": restored}
-        task["status"] = "COMPLETE"
+            return {"kind": "REPAIR", "restored": restored}
+        task["completedCount"] += 1
+        if task["completedCount"] >= task["frequency"]:
+            task["status"] = "COMPLETE"
         p.stats["tasksCompleted"] += 1
-        return {"progressed": True, "restored": restored}
+        return {"kind": kind, "restored": restored, "taskId": task_id, "completedCount": task["completedCount"], "frequency": task["frequency"]}
 
     # ── Deep State ──
     def eliminate(self, actor_id: str, target_id: str):
@@ -506,7 +542,7 @@ class Match:
             return None
         result = S.check_victory(
             [{"faction": p.faction, "alive": p.alive, "connected": p.connected} for p in self.players.values() if p.faction],
-            self.completed_tasks, len(self.tasks))
+            self.completed_units, self.total_units)
         if result == "NO_WINNER":
             return None
         self.result = result

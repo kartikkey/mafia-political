@@ -22,9 +22,10 @@ const withReason = <A, R>(type: string, fn: (arg: A) => Promise<R>) =>
 
 // Prompt 3/4 — tasks
 export const openTask = withReason('game/openTask', (taskId: string) => emitWithAck('TASK_OPENED', { taskId }))
-export const completeTask = withReason('game/completeTask', async (p: { taskId: string; payload: unknown }) => {
-  await emitWithAck('TASK_COMPLETED', p)
+export const completeTask = withReason('game/completeTask', async (p: { taskId: string; token: string; payload: unknown }) => {
+  const res = await emitWithAck('TASK_COMPLETED', p)
   playSound('success')
+  return res
 })
 
 /** Player dismissed the mini-game (Esc / ✕): tell the server so others stop seeing the interact animation. */

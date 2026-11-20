@@ -8,7 +8,7 @@ export function useZoom() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.repeat || e.key.toUpperCase() !== 'Z') return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.repeat || e.key.toUpperCase() !== 'Z' || document.body.dataset.taskOpen) return
       cycle()
     }
     window.addEventListener('keydown', onKey)

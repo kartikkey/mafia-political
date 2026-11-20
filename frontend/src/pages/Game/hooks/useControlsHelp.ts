@@ -13,7 +13,7 @@ export function useControlsHelp() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
       const typing = tag === 'INPUT' || tag === 'TEXTAREA'
-      if (typing && !openRef.current) return
+      if ((typing || document.body.dataset.taskOpen) && !openRef.current) return
       if (e.key.toUpperCase() === HELP_KEY && !e.repeat && !typing) {
         setOpen((o) => !o)
       } else if (openRef.current && e.key === 'Escape') {

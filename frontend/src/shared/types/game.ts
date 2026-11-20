@@ -40,7 +40,7 @@ export interface PublicPlayer {
   reconnecting?: boolean
 }
 
-export type TaskType = 'FILE_SORT' | 'RESTORE_POWER' | 'APPROVE_BILL' | 'HOLD'
+export type TaskType = 'FILE_SORT' | 'RESTORE_POWER' | 'JUMLA_CATCHER' | 'ALLIANCE_JODO' | 'MIC_SAMBHALO' | 'MANIFESTO_STAMP' | 'HOLD'
 export type TaskStatus = 'AVAILABLE' | 'IN_PROGRESS' | 'COMPLETE' | 'DISABLED'
 
 export interface TaskInstance {
@@ -51,6 +51,21 @@ export interface TaskInstance {
   position: Vec2
   status: TaskStatus
   assignedTo: string | null
+  /** Times the task must be done (2 or 3); set per task in backend/game/shared.py GOV_TASKS. */
+  frequency: number
+  /** Shared Government progress on this task (server-confirmed). */
+  completedCount: number
+}
+
+/** A Deep State agent's private sabotage task (sent only to that agent via DEEP_STATE_TASKS). */
+export interface DeepStateTask {
+  taskId: string
+  label: string
+  pairedTaskId: string
+  type: TaskType
+  roomId: RoomId
+  frequency: number
+  completedCount: number
 }
 
 export interface Body {
@@ -90,8 +105,8 @@ export interface PlayerMatchStats {
   alive: boolean
   /** Removed by vote (vs eliminated by an agent). */
   ejected?: boolean
-  /** Deep State "cover" tasks finished (never count as progress). */
-  fakeTasks?: number
+  /** Deep State sabotage tasks finished (private, never count as progress). */
+  sabotageTasksCompleted?: number
   reports?: number
   powerRepairs?: number
   /** Votes cast for a Deep State agent. */
@@ -106,8 +121,10 @@ export interface ClientMatchView {
   phaseEndsAt: number | null
   players: PublicPlayer[]
   tasks: TaskInstance[]
-  completedTasks: number
-  totalTasks: number
+  /** Sum of completedCount over Government tasks. */
+  completedUnits: number
+  /** Sum of Government frequencies (15 by default). */
+  totalUnits: number
   bodies: Body[]
   sabotage: SabotageState
   emergencyAvailableAt: number

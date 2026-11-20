@@ -13,7 +13,7 @@ export const ACTION_CLUSTER = {
     DEEP_STATE: { primary: 'eliminate', secondary: ['sabotage', 'leak', 'use', 'report', 'emergency'] },
   } as Record<Faction, { primary: string; secondary: string[] }>,
   /** Tiny on-button labels (≤ 8 chars); the full name stays in the tooltip / aria-label. */
-  shortLabels: { use: 'Use', report: 'Report', emergency: 'Meeting', eliminate: 'Elim', sabotage: 'Sabotage', leak: 'Leak' } as Record<string, string>,
+  shortLabels: { use: 'Use', report: 'Report', emergency: 'Meeting', eliminate: 'Elim', sabotage: 'Cut', leak: 'Leak' } as Record<string, string>,
   /** Full cooldown per action, for the sweep fill. */
   cooldownMs: {
     eliminate: MATCH_SETTINGS.eliminationCooldownMs,

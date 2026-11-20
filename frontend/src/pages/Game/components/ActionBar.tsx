@@ -48,7 +48,7 @@ function ClusterButton({ a, primary, style }: { a: Action; primary?: boolean; st
           ? <span className="cluster-btn__cooldown" data-testid={`action-${a.key}-cooldown`}>{cd}s</span>
           : <Icon className="cluster-btn__icon" strokeWidth={2.5} aria-hidden />}
         <span className="cluster-btn__label">{ACTION_CLUSTER.shortLabels[a.key] ?? a.label}</span>
-        {a.hotkey && <span className="cluster-btn__key" aria-hidden>{a.hotkey === 'SPACE' ? 'SPC' : a.hotkey}</span>}
+        {a.hotkey && (a.keys?.length ?? 0) > 0 && <span className="cluster-btn__key" aria-hidden>{a.hotkey === 'SPACE' ? 'SPC' : a.hotkey}</span>}
       </button>
     </div>
   )

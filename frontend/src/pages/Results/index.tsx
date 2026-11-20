@@ -35,7 +35,7 @@ export default function Results() {
         </header>
 
         <section className="results__summary" data-testid="results-summary">
-          <div><strong>{match?.completedTasks ?? 0}/{match?.totalTasks ?? 0}</strong><span>Tasks completed</span></div>
+          <div><strong>{match?.completedUnits ?? 0}/{match?.totalUnits ?? 0}</strong><span>Tasks completed</span></div>
           <div><strong>{totalElims}</strong><span>Eliminations</span></div>
           <div><strong>{stats.filter((s) => s.alive).length}/{stats.length}</strong><span>MPs standing</span></div>
         </section>

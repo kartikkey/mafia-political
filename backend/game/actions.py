@@ -39,19 +39,30 @@ def act_open_task(io: IO, match, p, task_id: str):
     return res
 
 
-def act_complete_task(io: IO, match, p, task_id: str, payload):
-    res = match.complete_task(p.id, task_id, payload)
+def send_deep_tasks(io: IO, match, p):
+    """Private Deep State task list — only ever sent to that agent's socket."""
+    if p.faction == "DEEP_STATE" and p.connected:
+        io.emit("DEEP_STATE_TASKS", {"tasks": match.deep_tasks_view(p)}, p.socket_id)
+
+
+def act_complete_task(io: IO, match, p, task_id: str, token, payload):
+    """Returns a rejection reason (str) or the result dict for the ack."""
+    res = match.complete_task(p.id, task_id, token, payload)
     if not p.open_task:
         interacting(io, match, p.id, p.socket_id, None)
     if isinstance(res, str):
         return res
-    if res["restored"]:
+    if res["kind"] == "DEEP":
+        send_deep_tasks(io, match, p)  # nothing goes to the room
+        return res
+    if res.get("restored"):
         news(io, match, "POWER_RESTORED")
         broadcast_match(io, match)
-    if res["progressed"]:
-        io.emit("TASK_PROGRESS", {"taskId": task_id, "completedTasks": match.completed_tasks, "totalTasks": len(match.tasks)}, IO.room(match))
+    if res["kind"] == "GOV":
+        io.emit("TASK_PROGRESS", {"taskId": task_id, "completedCount": res["completedCount"], "frequency": res["frequency"],
+                                  "completedUnits": match.completed_units, "totalUnits": match.total_units}, IO.room(match))
         finish_if_won(io, match)
-    return None
+    return res
 
 
 def act_eliminate(io: IO, match, p, target_id: str):

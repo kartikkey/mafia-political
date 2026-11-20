@@ -21,11 +21,8 @@ POWER_CUT_DURATION_MS = 18_000
 SABOTAGE_COOLDOWN_MS = 45_000
 DOCUMENT_LEAK_DURATION_MS = 25_000
 HOLD_TASK_MS = 4_000
-TASK_TIME_LIMIT_MS = 15_000  # mini-game time limit; mirrored by taskTimeLimitMs in frontend settings.ts
-TASK_TIME_GRACE_MS = 1_500
+TASK_TIME_GRACE_MS = 3_000  # accepted lateness after a game's durationMs
 HOLD_TOLERANCE_MS = 300
-BILL_SEQUENCE_LENGTH = 3
-BILL_SHOW_MS = 2_500
 ACTION_RATE_LIMIT_MS = 200
 CHAT_MAX_LENGTH = 140
 CHAT_MIN_INTERVAL_MS = 750
@@ -35,7 +32,7 @@ REPLAY_FRAME_MS = 200
 REPLAY_RADIUS = 224
 REJOIN_GRACE_MS = 30_000
 
-MINIGAME_ENABLED = {"FILE_SORT": True, "RESTORE_POWER": True, "APPROVE_BILL": True, "HOLD": True}
+MINIGAME_ENABLED = {"FILE_SORT": True, "RESTORE_POWER": True, "JUMLA_CATCHER": True, "ALLIANCE_JODO": True, "MIC_SAMBHALO": True, "MANIFESTO_STAMP": True, "HOLD": True}
 TILE_SIZE = 32
 ROOM_CODE_LENGTH = 5
 
@@ -98,20 +95,44 @@ def tile_center(tx: int, ty: int) -> dict:
     return {"x": tx * TILE_SIZE + TILE_SIZE / 2, "y": ty * TILE_SIZE + TILE_SIZE / 2}
 
 
-TASK_STATIONS = [
-    ("fin-budget", "APPROVE_BILL", "Approve the Budget", "FINANCE_MINISTRY", (4, 4)),
-    ("fin-ledger", "FILE_SORT", "Verify Allocations", "FINANCE_MINISTRY", (8, 7)),
-    ("pm-bill", "APPROVE_BILL", "Pass the Bill", "PM_OFFICE", (33, 4)),
-    ("pm-docs", "FILE_SORT", "Approve Government Documents", "PM_OFFICE", (36, 7)),
-    ("rec-files", "FILE_SORT", "Organize Files", "RECORDS_ROOM", (5, 18)),
-    ("rec-verify", "FILE_SORT", "Verify Records", "RECORDS_ROOM", (7, 22)),
-    ("ch-power", "RESTORE_POWER", "Restore Power", "CENTRAL_HALL", (16, 17)),
-    ("ch-comms", "RESTORE_POWER", "Repair Communications", "CENTRAL_HALL", (36, 22)),
-    ("ls-register", "APPROVE_BILL", "Sign the Register", "LOK_SABHA", (24, 10)),
-    ("ls-motion", "FILE_SORT", "File the Motion", "LOK_SABHA", (15, 3)),
-    ("ch-bill", "APPROVE_BILL", "Approve the Bill", "CENTRAL_HALL", (30, 17)),
-    ("ch-lights", "RESTORE_POWER", "Fix Hall Lighting", "CENTRAL_HALL", (28, 23)),
+# ── Tasks ──
+# Government tasks: (taskId, label, type, roomId, tile, frequency). `frequency` (2 or 3) is the
+# SINGLE source of truth for how many times a task must be done; Deep State tasks inherit it.
+GOV_TASKS = [
+    ("G1", "Approve the Budget", "JUMLA_CATCHER", "FINANCE_MINISTRY", (4, 4), 3),
+    ("G2", "Pass the Bill", "ALLIANCE_JODO", "PM_OFFICE", (33, 4), 2),
+    ("G3", "Organize Files", "FILE_SORT", "RECORDS_ROOM", (5, 18), 3),
+    ("G4", "Verify Records", "MANIFESTO_STAMP", "RECORDS_ROOM", (7, 22), 2),
+    ("G5", "Restore Power", "RESTORE_POWER", "CENTRAL_HALL", (16, 17), 3),
+    ("G6", "Repair Communications", "MIC_SAMBHALO", "CENTRAL_HALL", (36, 22), 2),
 ]
+# Deep State tasks: (taskId, label, pairedTaskId) — same station, type and frequency as the pair.
+DEEP_TASKS = [
+    ("D1", "Leak the Budget", "G1"),
+    ("D2", "Rig the Coalition", "G2"),
+    ("D3", "Misfile the Documents", "G3"),
+    ("D4", "Forge the Manifesto", "G4"),
+    ("D5", "Cross the Wires", "G5"),
+    ("D6", "Bug the Microphones", "G6"),
+]
+
+
+def validate_task_config(gov=None, deep=None):
+    gov = GOV_TASKS if gov is None else gov
+    deep = DEEP_TASKS if deep is None else deep
+    ids = {t[0] for t in gov}
+    for t in gov:
+        if t[5] not in (2, 3) or isinstance(t[5], bool):
+            raise ValueError(f"Task {t[0]} frequency must be 2 or 3, got {t[5]!r}")
+    for d in deep:
+        if d[2] not in ids:
+            raise ValueError(f"Deep State task {d[0]} pairs with unknown task {d[2]}")
+
+
+validate_task_config()
+GOV_BY_ID = {t[0]: t for t in GOV_TASKS}
+DEEP_BY_PAIR = {d[2]: d for d in DEEP_TASKS}
+TOTAL_UNITS = sum(t[5] for t in GOV_TASKS)
 
 REPAIR_TASK_ID = "power-panel"
 POWER_PANEL = tile_center(15, 22)

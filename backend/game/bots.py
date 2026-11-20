@@ -109,9 +109,10 @@ def _play_turn(io, match, bot, now: int, dt_ms: float):
             return
 
     if bot.open_task:
-        if now >= brain.work_until:
-            ans = bot.open_task["answer"]
-            act_complete_task(io, match, bot, bot.open_task["taskId"], ans if ans is not None else {"held": True})
+        op = bot.open_task
+        gen = op["gen"]
+        if now >= max(brain.work_until, op["openedAt"] + gen["readyMs"]):
+            act_complete_task(io, match, bot, op["taskId"], op["token"], gen["bot"](now - op["openedAt"]))
             brain.goal_task_id = None
             brain.idle_until = now + _rand(3000, 7000)
         return
@@ -120,15 +121,16 @@ def _play_turn(io, match, bot, now: int, dt_ms: float):
 
     disabled = match.sabotage["disabledTaskIds"]
     goal = next((t for t in match.tasks if t["taskId"] == brain.goal_task_id), None)
-    if goal and goal["status"] != "COMPLETE" and S.within_range(bot.position, goal["position"], S.INTERACTION_RANGE - 8):
+    if goal and goal["status"] != "COMPLETE" and goal["taskId"] not in disabled and S.within_range(bot.position, goal["position"], S.INTERACTION_RANGE - 8):
         if deep and random.random() < 0.15:
             act_sabotage(io, match, bot, "DOCUMENT_LEAK", goal["taskId"])
-        elif not isinstance(act_open_task(io, match, bot, goal["taskId"]), str):
-            brain.work_until = now + _rand(7000, 12000)
+        elif not isinstance(res := act_open_task(io, match, bot, goal["taskId"]), str):
+            brain.work_until = now + min(_rand(7000, 12000), res["durationMs"] - 1000)
         brain.path = []
         return
     if not goal or goal["status"] == "COMPLETE" or goal["taskId"] in disabled or not brain.path:
-        open_tasks = [t for t in match.tasks if t["status"] != "COMPLETE" and t["taskId"] not in disabled]
+        open_tasks = [t for t in match.tasks if t["taskId"] not in disabled and (
+            bot.deep_tasks.get(S.DEEP_BY_PAIR[t["taskId"]][0], 0) < t["frequency"] if deep else t["status"] != "COMPLETE")]
         choice = random.choice(open_tasks) if open_tasks else None
         brain.goal_task_id = choice["taskId"] if choice else None
         brain.path = find_path(bot.position, choice["position"]) if choice else []

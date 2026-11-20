@@ -87,29 +87,7 @@ const tileCenter = (tx: number, ty: number): Vec2 => ({
   y: ty * TILE_SIZE + TILE_SIZE / 2,
 })
 
-export interface TaskStationDef {
-  stationId: string
-  type: TaskType
-  label: string
-  roomId: RoomId
-  position: Vec2
-}
-
-/** Task stations (Game Design §5A). Three mini-game types for the MVP. */
-export const TASK_STATIONS: TaskStationDef[] = [
-  { stationId: 'fin-budget', type: 'APPROVE_BILL', label: 'Approve the Budget', roomId: 'FINANCE_MINISTRY', position: tileCenter(4, 4) },
-  { stationId: 'fin-ledger', type: 'FILE_SORT', label: 'Verify Allocations', roomId: 'FINANCE_MINISTRY', position: tileCenter(8, 7) },
-  { stationId: 'pm-bill', type: 'APPROVE_BILL', label: 'Pass the Bill', roomId: 'PM_OFFICE', position: tileCenter(33, 4) },
-  { stationId: 'pm-docs', type: 'FILE_SORT', label: 'Approve Government Documents', roomId: 'PM_OFFICE', position: tileCenter(36, 7) },
-  { stationId: 'rec-files', type: 'FILE_SORT', label: 'Organize Files', roomId: 'RECORDS_ROOM', position: tileCenter(5, 18) },
-  { stationId: 'rec-verify', type: 'FILE_SORT', label: 'Verify Records', roomId: 'RECORDS_ROOM', position: tileCenter(7, 22) },
-  { stationId: 'ch-power', type: 'RESTORE_POWER', label: 'Restore Power', roomId: 'CENTRAL_HALL', position: tileCenter(16, 17) },
-  { stationId: 'ch-comms', type: 'RESTORE_POWER', label: 'Repair Communications', roomId: 'CENTRAL_HALL', position: tileCenter(36, 22) },
-  { stationId: 'ls-register', type: 'APPROVE_BILL', label: 'Sign the Register', roomId: 'LOK_SABHA', position: tileCenter(24, 10) },
-  { stationId: 'ls-motion', type: 'FILE_SORT', label: 'File the Motion', roomId: 'LOK_SABHA', position: tileCenter(15, 3) },
-  { stationId: 'ch-bill', type: 'APPROVE_BILL', label: 'Approve the Bill', roomId: 'CENTRAL_HALL', position: tileCenter(30, 17) },
-  { stationId: 'ch-lights', type: 'RESTORE_POWER', label: 'Fix Hall Lighting', roomId: 'CENTRAL_HALL', position: tileCenter(28, 23) },
-]
+/** Task stations, labels and frequencies are server-owned: see GOV_TASKS / DEEP_TASKS in backend/game/shared.py. */
 
 /** Synthetic task id for repairing a Power Cut at the power panel (not counted as progress). */
 export const REPAIR_TASK_ID = 'power-panel'

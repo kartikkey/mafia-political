@@ -37,7 +37,7 @@ const cooldownLeft = secondsUntil
 export default function Game() {
   useMatchNavigation()
   const dispatch = useAppDispatch()
-  const { match, role, feedback, feedbackAt, activeTaskId, eliminationReadyAt, sabotageReadyAt, interacting, ghostChat } = useAppSelector((s) => s.game)
+  const { match, role, feedback, feedbackAt, activeTaskId, eliminationReadyAt, sabotageReadyAt, interacting, ghostChat, deepStateTasks } = useAppSelector((s) => s.game)
   const { zoom, cycleZoom } = useZoom()
   const playerId = useAppSelector((s) => s.join.playerId)
   const me = useCurrentPlayer()
@@ -110,7 +110,7 @@ export default function Game() {
     : nearBody
       ? `Press SPACE — Report the body of ${match.players.find((p) => p.id === nearBody.playerId)?.name ?? 'an MP'}`
       : nearTask
-        ? nearLeaked ? `${nearTask.label} — offline: documents leaked` : `Press E — ${roomLabel} — ${nearTask.label}`
+        ? nearLeaked ? `${nearTask.label} — offline: documents leaked` : `Press E — ${roomLabel} — ${(deep && deepStateTasks.find((d) => d.pairedTaskId === nearTask.taskId)?.label) || nearTask.label}`
         : nearPanel
           ? deep ? (powerOut ? null : 'Press E — Power Panel — Cut the Power') : powerOut ? 'Press E — Power Panel — Restore Power' : null
           : null
@@ -152,13 +152,13 @@ export default function Game() {
         )}
         {phone ? (
           <PhoneTopBar
-            role={role} completed={match.completedTasks} total={match.totalTasks}
+            role={role} completed={match.completedUnits} total={match.totalUnits}
             living={match.players.filter((p) => p.alive && p.connected).length}
             ghost={!alive && playing} zoom={zoom} onSheet={setSheet} onMap={toggleMap} onZoom={cycleZoom}
           />
         ) : (
           <>
-            <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedTasks} total={match.totalTasks} players={match.players} />
+            <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedUnits} total={match.totalUnits} players={match.players} deepTasks={deepStateTasks} />
             <PlayersAlive players={match.players} />
             <ControlsLegend onHelp={toggleHelp} />
           </>
@@ -168,7 +168,7 @@ export default function Game() {
       </div>
       {phone && sheet === 'tasks' && (
         <Sheet title="Tasks" onClose={() => setSheet(null)} testid="tasks-sheet">
-          <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedTasks} total={match.totalTasks} players={match.players} />
+          <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedUnits} total={match.totalUnits} players={match.players} deepTasks={deepStateTasks} />
         </Sheet>
       )}
       {phone && sheet === 'players' && (

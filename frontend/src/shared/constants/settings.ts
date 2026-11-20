@@ -43,14 +43,9 @@ export const MATCH_SETTINGS = {
 
   /** Fallback hold-to-complete task duration (Spec §6.4). */
   holdTaskMs: 4_000,
-  /** Time limit for every task mini-game; server: TASK_TIME_LIMIT_MS. */
-  taskTimeLimitMs: 15_000,
   /** Network jitter allowance when checking a hold duration. */
   holdToleranceMs: 300,
 
-  /** Approve the Bill: sequence length and how long it is shown (Spec §6.3). */
-  billSequenceLength: 3,
-  billShowMs: 2_500,
 
   /** Per-socket minimum gap between consequential action requests (Spec §12.1). */
   actionRateLimitMs: 200,
@@ -75,7 +70,7 @@ export const MATCH_SETTINGS = {
 export const MINIGAME_ENABLED = {
   FILE_SORT: true,
   RESTORE_POWER: true,
-  APPROVE_BILL: true,
+  JUMLA_CATCHER: true, ALLIANCE_JODO: true, MIC_SAMBHALO: true, MANIFESTO_STAMP: true,
   HOLD: true,
 } as const
 

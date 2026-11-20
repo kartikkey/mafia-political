@@ -135,7 +135,7 @@
   --action-secondary-size: clamp(44px, 6.4vmin, 52px);
   --action-offset-right: 16px;
   --action-offset-bottom: 16px;
-  --action-arc-gap: 6px;
+  --action-arc-gap: 12px;
   --action-button-opacity: 0.8;
   // Radius: at least clear of the primary, and wide enough that neighbours on the arc don't touch.
   --action-arc-min-radius: calc(var(--action-primary-size) / 2 + var(--action-secondary-size) / 2 + 8px);
@@ -211,11 +211,11 @@
   &--ghost { background: rgba(74, 78, 83, 0.92); }
 
   &__icon { width: 40%; height: 40%; position: relative; }
-  &__label { position: relative; font-family: var(--f-heading); font-size: 6px; line-height: 1; text-transform: uppercase; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6); }
+  &__label { position: relative; font-family: var(--f-heading); font-size: 7px; line-height: 1; text-transform: uppercase; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6); }
   .cluster-btn--primary &__label { text-shadow: none; }
   &__key {
     position: absolute; top: -5px; right: -5px;
-    font-family: var(--f-heading); font-size: 6px; line-height: 1;
+    font-family: var(--f-heading); font-size: 7px; line-height: 1;
     background: var(--c-beige); color: var(--c-primary-deep);
     border: 2px solid #000; padding: 2px;
   }
@@ -227,7 +227,7 @@
 
   &:hover:not(:disabled) { opacity: 1; transform: scale(1.06); border-color: var(--c-ivory, #f4ead5); }
   &:active:not(:disabled) { opacity: 1; transform: scale(0.94); border-color: var(--c-accent); }
-  &:disabled { opacity: calc(var(--action-button-opacity) * 0.7); filter: grayscale(0.8) brightness(0.75); cursor: not-allowed; border-style: dashed; }
+  &:disabled { opacity: calc(var(--action-button-opacity) * 0.85); filter: grayscale(0.7) brightness(0.85); cursor: not-allowed; border-style: dashed; }
   &.is-cooling:disabled { filter: grayscale(0.4); }
   &:focus-visible { outline: 3px solid var(--c-ink); outline-offset: 2px; }
 }
@@ -479,4 +479,126 @@
   color: var(--c-accent);
   &__bar { flex: 1; height: 10px; background: #0b1219; border: 2px solid #000; span { display: block; height: 100%; background: var(--c-accent); transition: width 0.2s linear; } }
   &.is-low { color: #ff8f84; .task-timer__bar span { background: var(--c-red); } }
+}
+
+.task-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 2px 0;
+  &__label { flex: 1 1 auto; min-width: 0; }
+  &__done { font-family: var(--f-heading); font-size: 7px; color: var(--c-green); }
+  &.is-done .task-row__label { color: var(--c-ink-muted); text-decoration: line-through; }
+}
+.task-circles { display: inline-flex; gap: 3px; }
+.task-circle {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--c-beige);
+  background: transparent;
+  font-size: 10px;
+  line-height: 1;
+  color: var(--c-primary-deep);
+  &.is-filled { background: var(--c-green); border-color: #000; color: #fff; }
+}
+.hud__tabs {
+  display: flex;
+  gap: 4px;
+  margin: var(--s-2) 0 0;
+  button {
+    flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 32px;
+    font-family: var(--f-heading); font-size: 7px; color: var(--c-ink);
+    background: #0b1219; border: 2px solid #000; cursor: pointer;
+    &.is-active { background: var(--c-primary); border-color: var(--c-accent); }
+    &.is-ops.is-active { background: #7a2a24; border-color: var(--c-red); }
+  }
+}
+.hud__ops { border-top: 3px solid var(--c-red); padding-top: 4px; }
+.hud__ops-head { margin: 4px 0; font-family: var(--f-heading); font-size: 8px; color: #ff8f84; }
+
+// ── Falling-item games (Jumla Catcher, Mic Sambhalo) ──
+.fall-game {
+  user-select: none;
+  touch-action: none;
+  &__score { margin: 0 0 var(--s-2); font-family: var(--f-heading); font-size: 10px; color: var(--c-accent); }
+  &__field {
+    position: relative;
+    height: min(300px, 50dvh);
+    overflow: hidden;
+    background: linear-gradient(#16263a, #0b1219);
+    border: 3px solid #000;
+    transition: background-color 0.15s;
+    &.is-flash { box-shadow: inset 0 0 0 4px var(--c-red); }
+  }
+  &__basket {
+    position: absolute;
+    bottom: 6px;
+    transform: translateX(-50%);
+    width: 22%;
+    text-align: center;
+    padding: 6px 0;
+    font-family: var(--f-heading);
+    font-size: 8px;
+    background: var(--c-beige);
+    color: var(--c-primary-deep);
+    border: 3px solid #000;
+  }
+}
+.fall-item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  padding: 3px 6px;
+  font-size: 15px;
+  border: 2px solid #000;
+  &.is-good { background: var(--c-green); color: #fff; }
+  &.is-bad { background: var(--c-red); color: #fff; text-decoration: underline wavy; }
+  &--tap { min-width: 56px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; font: inherit; font-size: 15px; }
+}
+
+// ── Alliance Jodo ──
+.alliance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  touch-action: none;
+  &__grid { display: grid; gap: 4px; width: min(300px, 100%); }
+  &__cell {
+    aspect-ratio: 1;
+    min-height: 44px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    background: #16263a; color: var(--c-ink); border: 2px solid #000; cursor: pointer;
+    small { font-family: var(--f-heading); font-size: 6px; }
+    &.is-path { background: var(--c-green); }
+    &.is-symbol { border-color: var(--c-accent); border-width: 3px; }
+    &.is-blocked { background: repeating-linear-gradient(45deg, #3a1d1a, #3a1d1a 6px, #5a2a24 6px, #5a2a24 12px); cursor: not-allowed; color: #ff8f84; }
+  }
+  &__tools { display: flex; gap: var(--s-2); .px-btn { display: inline-flex; align-items: center; gap: 4px; } }
+}
+
+// ── Manifesto Stamp ──
+.manifesto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  &__sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); padding: var(--s-3); background: var(--c-ivory, #f4ead5); border: 3px solid #000; }
+  &__box {
+    min-height: 72px; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: var(--s-2);
+    background: #fff; color: var(--c-primary-deep); border: 2px dashed #6b5a3a; cursor: pointer; text-align: center;
+    strong { font-family: var(--f-heading); font-size: 8px; }
+    &.is-filled { border-style: solid; border-color: var(--c-red); strong { color: var(--c-red); } }
+  }
+  &__hint { font-size: 16px; }
+  &__stamps { display: flex; flex-wrap: wrap; gap: var(--s-2); justify-content: center; }
+  &__stamp {
+    min-height: 44px; padding: 0 var(--s-3); font-family: var(--f-heading); font-size: 8px; cursor: grab;
+    background: var(--c-red); color: #fff; border: 3px solid #000; transform: rotate(-3deg);
+    transition: transform 0.1s;
+    &:hover, &.is-selected { transform: rotate(0) scale(1.05); outline: 3px solid var(--c-accent); }
+  }
 }

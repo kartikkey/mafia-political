@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 from game import shared as S
-from game.actions import act_chat, act_complete_task, act_eliminate, act_emergency, act_move, act_open_task, act_report, act_sabotage, act_vote
+from game.actions import send_deep_tasks, act_chat, act_complete_task, act_eliminate, act_emergency, act_move, act_open_task, act_report, act_sabotage, act_vote
 from game.bots import forget_bots, run_bots
 from game.flow import broadcast_match, end_voting, finish_if_won, interacting, meeting_payload, wire_match
 from game.io import IO
@@ -79,6 +79,7 @@ def send_roles(match):
     for p in match.players.values():
         if p.faction and p.connected:
             io.emit("ROLE_ASSIGNED", {"faction": p.faction, "teammateIds": match.teammates_of(p.id)}, p.socket_id)
+            send_deep_tasks(io, match, p)
 
 
 async def ticker(match):
@@ -148,6 +149,7 @@ def sync_rejoined(match, p):
     broadcast_match(io, match)
     if p.faction:
         io.emit("ROLE_ASSIGNED", {"faction": p.faction, "teammateIds": match.teammates_of(p.id)}, sid)
+    send_deep_tasks(io, match, p)
     if p.faction == "DEEP_STATE":
         io.emit("COOLDOWN", {"eliminationReadyAt": p.elimination_ready_at, "sabotageReadyAt": match.sabotage_ready_at}, sid)
     if match.meeting and match.state in ("MEETING_TRANSITION", "DISCUSSION", "VOTING", "VOTE_RESULTS"):
@@ -367,7 +369,7 @@ def task_opened(sid, p):
     if not ref:
         return fail("Not in a room")
     res = act_open_task(io, ref[0], ref[1], str(p.get("taskId") or ""))
-    return fail(res) if isinstance(res, str) else ok({"puzzle": res["puzzle"]})
+    return fail(res) if isinstance(res, str) else ok(res)
 
 
 @on("TASK_CLOSED")
@@ -384,7 +386,8 @@ def task_completed(sid, p):
     ref = rooms.by_socket(sid)
     if not ref:
         return fail("Not in a room")
-    return done(act_complete_task(io, ref[0], ref[1], str(p.get("taskId") or ""), p.get("payload")))
+    res = act_complete_task(io, ref[0], ref[1], str(p.get("taskId") or ""), p.get("token"), p.get("payload"))
+    return fail(res) if isinstance(res, str) else ok(res)
 
 
 @on("PLAYER_ELIMINATE_REQUEST")

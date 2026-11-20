@@ -1,4 +1,4 @@
-# NETAGIRI iteration 8: "Calmer pace" server timings (phases, cooldowns, move speed) via external URL
+# NETAGIRI iteration 8/11: "Calmer pace" (meeting 30s discussion / 10s voting since iter 11) server timings (phases, cooldowns, move speed) via external URL
 import asyncio
 import os
 import math
@@ -37,7 +37,7 @@ def test_calmer_pace_timings():
             check("constants", (S.MOVE_SPEED, S.ELIMINATION_COOLDOWN_MS, S.INITIAL_ELIMINATION_COOLDOWN_MS, S.SABOTAGE_COOLDOWN_MS,
                                 S.POWER_CUT_DURATION_MS, S.DOCUMENT_LEAK_DURATION_MS, S.EMERGENCY_MEETING_COOLDOWN_MS, S.ROLE_REVEAL_MS,
                                 S.MEETING_TRANSITION_MS, S.DISCUSSION_MS, S.VOTING_MS, S.VOTE_RESULTS_MS)
-                  == (180, 35000, 18000, 45000, 18000, 25000, 75000, 6000, 3000, 55000, 30000, 6000))
+                  == (180, 35000, 18000, 45000, 18000, 25000, 75000, 6000, 3000, 30000, 10000, 6000))
             r = await cl[0].call("CREATE_ROOM", {"name": cl[0].name, "avatar": 0})
             code = r["data"]["roomCode"]
             cl[0].pid = r["data"]["playerId"]
@@ -139,12 +139,12 @@ def test_calmer_pace_timings():
             t_tr = first_state_time(obs, "MEETING_TRANSITION", t0)
             t_di = first_state_time(obs, "DISCUSSION", t0)
             check("MEETING_TRANSITION ~3s", t_tr and approx(t_di - t_tr, 3, 0.6), t_tr and round(t_di - t_tr, 2))
-            assert await wait_for(lambda: first_state_time(obs, "VOTING", t0), 62)
+            assert await wait_for(lambda: first_state_time(obs, "VOTING", t0), 40)
             t_vo = first_state_time(obs, "VOTING", t0)
-            check("DISCUSSION ~55s", approx(t_vo - t_di, 55, 1.0), round(t_vo - t_di, 2))
-            assert await wait_for(lambda: first_state_time(obs, "VOTE_RESULTS", t0), 36)
+            check("DISCUSSION ~30s", approx(t_vo - t_di, 30, 1.0), round(t_vo - t_di, 2))
+            assert await wait_for(lambda: first_state_time(obs, "VOTE_RESULTS", t0), 16)
             t_vr = first_state_time(obs, "VOTE_RESULTS", t0)
-            check("VOTING ~30s (nobody votes)", approx(t_vr - t_vo, 30, 1.0), round(t_vr - t_vo, 2))
+            check("VOTING ~10s (nobody votes)", approx(t_vr - t_vo, 10, 1.0), round(t_vr - t_vo, 2))
             assert await wait_for(lambda: first_state_time(obs, "PLAYING", t_vr), 10)
             t_pl = first_state_time(obs, "PLAYING", t_vr)
             check("VOTE_RESULTS ~6s", approx(t_pl - t_vr, 6, 0.8), round(t_pl - t_vr, 2))

@@ -7,7 +7,7 @@ export function useMapToggle() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.repeat) return
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.repeat || document.body.dataset.taskOpen) return
       if (e.key.toUpperCase() === 'M') setOpen((o) => !o)
       else if (e.key === 'Escape') setOpen(false)
     }
