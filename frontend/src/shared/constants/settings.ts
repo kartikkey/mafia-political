@@ -3,12 +3,15 @@
  * All durations are milliseconds. The server owns these values; the client
  * only uses them to render local countdowns from server timestamps.
  */
+/** Walking speed in world units per second (keys and joystick). Must equal MOVE_SPEED in backend/game/shared.py. */
+export const PLAYER_SPEED = 180
+
 export const MATCH_SETTINGS = {
   minPlayers: 6,
   maxPlayers: 10,
 
   /** World units per second. Same for every player (Spec §1.2). */
-  moveSpeed: 120,
+  moveSpeed: PLAYER_SPEED,
 
   eliminationCooldownMs: 35_000,
   /** Grace period after the match starts before any elimination (players leave spawn). */

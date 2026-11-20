@@ -18,6 +18,8 @@ import PowerCutOverlay from './components/PowerCutOverlay'
 import LeakBanner from './components/LeakBanner'
 import { useZoom } from './hooks/useZoom'
 import { useMapToggle } from './hooks/useMapToggle'
+import { useControlsHelp } from './hooks/useControlsHelp'
+import ControlsHelp from './components/ControlsHelp'
 import MapOverlay from './components/MapOverlay'
 import ChatBox from 'components/ChatBox/ChatBox'
 import { useLocalMovement } from './hooks/useLocalMovement'
@@ -40,10 +42,11 @@ export default function Game() {
   const playerId = useAppSelector((s) => s.join.playerId)
   const me = useCurrentPlayer()
   const { mapOpen, toggleMap, closeMap } = useMapToggle()
+  const { helpOpen, toggleHelp, closeHelp } = useControlsHelp()
   const phone = useIsPhone()
   const touch = useIsTouch()
   const [sheet, setSheet] = useState<PhoneSheet>(null)
-  const { pos, stick } = useLocalMovement(mapOpen || !!sheet)
+  const { pos, stick } = useLocalMovement(mapOpen || !!sheet || helpOpen)
   useRerenderEvery(150) // keep proximity prompts + cooldowns fresh while the local player moves
   const { nearTask, nearBody, nearTarget, nearPanel, roomLabel } = useProximity(match, me, role, pos)
 
@@ -98,7 +101,7 @@ export default function Game() {
       }
     )
   }
-  useGameHotkeys(actions, !!activeTaskId || !playing)
+  useGameHotkeys(actions, !!activeTaskId || !playing || helpOpen)
 
   if (!match) return <div className="page muted">Loading match…</div>
 
@@ -157,7 +160,7 @@ export default function Game() {
           <>
             <Hud role={role} leakedIds={leakedIds} tasks={match.tasks} completed={match.completedTasks} total={match.totalTasks} players={match.players} />
             <PlayersAlive players={match.players} />
-            <ControlsLegend deep={deep} zoom={zoom} onZoom={cycleZoom} onMap={toggleMap} />
+            <ControlsLegend deep={deep} zoom={zoom} onZoom={cycleZoom} onMap={toggleMap} onHelp={toggleHelp} />
           </>
         )}
         {phone && touch && playing && <Joystick stick={stick} />}
@@ -177,6 +180,7 @@ export default function Game() {
         </Sheet>
       )}
       <TaskModal tasks={match.tasks} />
+      {helpOpen && <ControlsHelp deep={deep} onClose={closeHelp} />}
       {mapOpen && match.state === 'PLAYING' && (
         <MapOverlay tasks={match.tasks} disabledTaskIds={leakedIds} me={pos.current ?? me?.position ?? null} onClose={closeMap} />
       )}
