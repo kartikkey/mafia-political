@@ -1,0 +1,24 @@
+{
+  "summary": "Iteration 10: tested (A) the single-item desktop controls legend and (B) the 6-player room cap, on the backend and in the UI, through the public URL. Backend: new tests/test_room_cap.py passed 5/5 (6 humans accepted and a 7th rejected with 'Room is full (6/6 players)'; LOBBY_UPDATED maxPlayers==6; two simultaneous joins for the last seat let exactly one in; LEAVE_ROOM and disconnect both free a seat; with host + 5 bots, 5 humans each replace a bot and the next human is rejected; START_GAME with 6 works and a later join gets 'Match already in progress'). Regression suites test_netagiri_socket, test_rejoin_kick and test_remove_bot passed 10/10 after updating them for the 6 cap. UI: e2e/t1-iter10-cap-legend.cjs passed 26/26. Lobby shows '1/6 players' and the title 'Members of Parliament (1/6 players)'. At 6 humans the invite button is hidden and room-full-note is shown; at 6/6 with bots the invite stays visible. The join page (invite link ?room=) shows join-error 'Room is full (6/6 players)'. After a leave the count drops to 5/6, the invite comes back and the UI join succeeds. In a desktop match the legend holds one button, 'H Press H for controls', with no rows and no zoom/map buttons. Clicking it or pressing H opens the full controls-help-overlay; Z zooms (2->1.4) and M opens and closes the map. On a phone the lobby shows 1/6, the game renders (joystick, top bar), the legend is hidden and the page has no sideways overflow.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Desktop game, bottom-left legend", "issues": ["The legend box (224x70) is much larger than its one-line hint, leaving empty dark padding. The hint text is small (about 11px), and the map's room label (for example 'MINISTRY') shows through behind it. Consider shrinking the aside to fit the button. Cosmetic only."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_room_cap.py", "/app/e2e/t1-iter10-cap-legend.cjs", "/app/test_reports/pytest/room_cap.xml", "/app/test_reports/pytest/iter10_regression.xml"],
+  "action_items": ["Optional: tighten the desktop controls-legend box so it fits the single hint button"],
+  "critical_code_review_comments": [
+    "rooms.join: the cap check and _add run with no await between them, so the single-threaded event loop keeps the last-seat race safe (confirmed by the race test). Keep it that way: an await added between the check and _add would bring the race back.",
+    "rooms.join checks for a taken name before checking whether the room is full, so a 7th player whose name is already taken sees 'Name already taken' instead of 'Room is full'. Harmless.",
+    "Lobby roomFull = players.length >= max && bots === 0 matches the server rule (bots give up their seat)."
+  ],
+  "updated_files": ["/app/backend/tests/test_netagiri_socket.py (maxPlayers 10->6)", "/app/backend/tests/test_rejoin_kick.py (test_grace_expiry make_room 7->6)", "/app/backend/tests/test_room_cap.py (new)", "/app/e2e/t1-iter10-cap-legend.cjs (new)"],
+  "success_rate": {"backend": "100% (15/15)", "frontend": "100% (26/26)"},
+  "seed_data_creation": "None. Rooms are in memory and made with TEST-prefixed names; all clients leave or disconnect at the end.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Room cap tests: cd /app/backend && /root/.venv/bin/python -m pytest tests/test_room_cap.py -p no:xdist (about 30s). Full regression: tests/test_netagiri_socket.py, tests/test_rejoin_kick.py and tests/test_remove_bot.py (about 5 min; run in the background). UI: node e2e/t1-iter10-cap-legend.cjs <URL> (about 1 min, uses PLAYWRIGHT_CHROME_EXECUTABLE_PATH). Rooms now hold at most 6 players and a match needs at least 6, so every match has exactly 6 players."
+}

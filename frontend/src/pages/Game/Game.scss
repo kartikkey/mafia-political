@@ -83,7 +83,10 @@
 
   &--tasks { top: var(--s-3); left: var(--s-3); width: 250px; max-height: calc(100% - 300px); overflow-y: auto; }
   &--players { top: var(--s-3); right: var(--s-3); width: 210px; max-height: calc(100% - 200px); overflow-y: auto; }
-  &--legend { bottom: var(--s-3); left: var(--s-3); font-size: 18px; p { margin: 2px 0; } }
+  &--legend {
+    bottom: var(--s-3); left: var(--s-3); padding: 4px var(--s-3); background: rgba(17, 28, 40, 0.95);
+    .hud__zoom { margin: 0; font-size: 20px; }
+  }
 
   &__role { margin-bottom: var(--s-3); }
   &__offline { font-family: var(--f-heading); font-size: 7px; color: #ff8f84; text-decoration: none; }

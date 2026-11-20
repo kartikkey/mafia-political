@@ -129,7 +129,7 @@ def test_rejoin_mid_match_and_meeting():
 # Grace expiry: after 30s the player is treated as left and REJOIN fails
 def test_grace_expiry():
     async def go():
-        code, cl = await make_room(7, "TESTGr")
+        code, cl = await make_room(6, "TESTGr")
         extra = []
         try:
             await start(cl)

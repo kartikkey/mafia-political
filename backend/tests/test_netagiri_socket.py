@@ -114,7 +114,7 @@ def test_lobby_flow():
             code, host_id = r["data"]["roomCode"], r["data"]["playerId"]
             assert await wait_for(lambda: a.got("LOBBY_UPDATED"), 3), "no LOBBY_UPDATED after create"
             lv = a.got("LOBBY_UPDATED")[-1]
-            assert lv["hostId"] == host_id and lv["minPlayers"] == 6 and lv["maxPlayers"] == 10
+            assert lv["hostId"] == host_id and lv["minPlayers"] == 6 and lv["maxPlayers"] == 6
             assert lv["players"][0]["avatar"] == 3 and lv["players"][0]["isHost"] is True and "isBot" not in lv["players"][0]
 
             assert (await b.call("JOIN_ROOM", {"roomCode": "ZZZZZ", "name": "TEST_B", "avatar": 0}))["reason"] == "Room not found"
